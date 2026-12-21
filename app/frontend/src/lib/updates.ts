@@ -1,8 +1,13 @@
-// Update check against this fork's GitHub releases.
+// Update check and in-app installer against this fork's GitHub releases.
 //
-// The builds are unsigned, so there is no silent in-place update: the check
-// compares the running version with the latest published release and offers
-// the matching installer (dmg on macOS, exe on Windows) for download.
+// The builds are unsigned, so the installer is delivered inside the app: the
+// check compares the running version with the latest published release, reads
+// the published SHA-256 checksums from the release notes, and hands the
+// matching installer (dmg on macOS, exe on Windows) to the native updater.
+// The native side downloads, verifies the checksum, installs and restarts.
+
+import { isTauri, tauriInvoke } from '../ipc/endpoint';
+import { openExternal } from './external';
 
 export const UPDATES_REPO = 'GambleGuy/NetworkAudio';
 export const LATEST_RELEASE_API = `https://api.github.com/repos/${UPDATES_REPO}/releases/latest`;
@@ -11,6 +16,7 @@ export const RELEASES_URL = `https://github.com/${UPDATES_REPO}/releases`;
 export interface ReleaseAsset {
   name: string;
   url: string;
+  sha256: string | null;
 }
 
 export interface LatestRelease {
@@ -21,7 +27,13 @@ export interface LatestRelease {
 
 export type UpdateResult =
   | { kind: 'upToDate'; version: string }
-  | { kind: 'available'; version: string; url: string; releaseUrl: string };
+  | {
+      kind: 'available';
+      version: string;
+      url: string;
+      sha256: string | null;
+      releaseUrl: string;
+    };
 
 /** Numeric major.minor.patch, ignoring a leading `v` and any suffix. */
 export function parseVersion(raw: string): [number, number, number] | null {
@@ -40,6 +52,18 @@ export function isNewerVersion(latest: string, current: string): boolean {
   return false;
 }
 
+/** Read the `| `file` | bytes | `sha256` |` table from the release notes. */
+export function releaseChecksums(body: unknown): Map<string, string> {
+  const checksums = new Map<string, string>();
+  if (typeof body !== 'string') return checksums;
+  for (const line of body.split(/\r?\n/)) {
+    const match = /^\|\s*`([^`]+)`\s*\|\s*\d+\s*\|\s*`([0-9a-fA-F]{64})`\s*\|$/.exec(line.trim());
+    if (!match) continue;
+    checksums.set(match[1].toLowerCase(), match[2].toLowerCase());
+  }
+  return checksums;
+}
+
 export function parseRelease(payload: unknown): LatestRelease | null {
   if (!payload || typeof payload !== 'object') return null;
   const record = payload as Record<string, unknown>;
@@ -50,6 +74,7 @@ export function parseRelease(payload: unknown): LatestRelease | null {
     typeof record.html_url === 'string' && /^https:\/\//.test(record.html_url)
       ? record.html_url
       : RELEASES_URL;
+  const checksums = releaseChecksums(record.body);
   const assets: ReleaseAsset[] = [];
   if (Array.isArray(record.assets)) {
     for (const item of record.assets) {
@@ -57,7 +82,9 @@ export function parseRelease(payload: unknown): LatestRelease | null {
       const asset = item as Record<string, unknown>;
       const name = typeof asset.name === 'string' ? asset.name : '';
       const url = typeof asset.browser_download_url === 'string' ? asset.browser_download_url : '';
-      if (name && /^https:\/\//.test(url)) assets.push({ name, url });
+      if (name && /^https:\/\//.test(url)) {
+        assets.push({ name, url, sha256: checksums.get(name.toLowerCase()) ?? null });
+      }
     }
   }
   return { version, htmlUrl, assets };
@@ -94,6 +121,27 @@ export async function checkForUpdate(
     kind: 'available',
     version: release.version,
     url: asset ? asset.url : release.htmlUrl,
+    sha256: asset ? asset.sha256 : null,
     releaseUrl: release.htmlUrl,
   };
+}
+
+/**
+ * Install an available update inside the app. In the native shell the Rust
+ * updater downloads and verifies the asset, installs it and restarts the app.
+ * Browser mode (and releases without a published checksum) opens the download.
+ */
+export async function installUpdate(
+  result: Extract<UpdateResult, { kind: 'available' }>,
+): Promise<'installing' | 'opened'> {
+  if (!isTauri() || !result.sha256) {
+    await openExternal(result.url);
+    return 'opened';
+  }
+  await tauriInvoke('install_update', {
+    url: result.url,
+    version: result.version,
+    sha256: result.sha256,
+  });
+  return 'installing';
 }

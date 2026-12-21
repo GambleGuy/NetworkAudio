@@ -3,9 +3,12 @@ import {
   checkForUpdate, isNewerVersion, LATEST_RELEASE_API, parseRelease, parseVersion, platformAsset,
 } from './updates';
 
+const dmgSha = 'a'.repeat(64);
+const exeSha = 'b'.repeat(64);
 const release = {
   tag_name: 'v1.0.4',
   html_url: 'https://github.com/GambleGuy/NetworkAudio/releases/tag/v1.0.4',
+  body: `| file | bytes | sha256 |\n| --- | ---: | --- |\n| \`NetworkAudio-1.0.4.dmg\` | 10 | \`${dmgSha}\` |\n| \`NetworkAudio_1.0.4_x64-setup.exe\` | 20 | \`${exeSha}\` |`,
   assets: [
     { name: 'NetworkAudio-1.0.4.dmg', browser_download_url: 'https://example.test/NetworkAudio-1.0.4.dmg' },
     { name: 'NetworkAudio_1.0.4_x64-setup.exe', browser_download_url: 'https://example.test/NetworkAudio_1.0.4_x64-setup.exe' },
@@ -52,6 +55,7 @@ describe('release payload', () => {
     const parsed = parseRelease(release)!;
     expect(platformAsset(parsed.assets, true)?.name).toBe('NetworkAudio-1.0.4.dmg');
     expect(platformAsset(parsed.assets, false)?.name).toBe('NetworkAudio_1.0.4_x64-setup.exe');
+    expect(platformAsset(parsed.assets, true)?.sha256).toBe(dmgSha);
     expect(platformAsset([], true)).toBeNull();
   });
 });
@@ -63,6 +67,7 @@ describe('checkForUpdate', () => {
       kind: 'available',
       version: '1.0.4',
       url: 'https://example.test/NetworkAudio-1.0.4.dmg',
+      sha256: dmgSha,
       releaseUrl: release.html_url,
     });
     expect(LATEST_RELEASE_API).toContain('GambleGuy/NetworkAudio');
@@ -73,7 +78,7 @@ describe('checkForUpdate', () => {
       fetchImpl: fakeFetch({ ...release, assets: [] }),
       mac: true,
     });
-    expect(result).toMatchObject({ kind: 'available', url: release.html_url });
+    expect(result).toMatchObject({ kind: 'available', url: release.html_url, sha256: null });
   });
 
   it('reports up to date for the same or an older release', async () => {

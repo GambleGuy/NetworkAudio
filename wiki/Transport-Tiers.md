@@ -138,7 +138,7 @@ exactly like a machine that is switched off. Each peer therefore carries a
 **dial policy**: `both` (the default), `outbound_only`, or `inbound_only`. Set
 the side that cannot originate to `inbound_only` and it stops dialling.
 
-**This setting has no interface in 1.0.4 — it is CLI-only**, and it must be
+**This setting has no interface in 1.0.5 — it is CLI-only**, and it must be
 written together with the connection method, because the two are one decision
 about how the peer is reached and each write drops the control connection:
 
@@ -147,7 +147,7 @@ audiohub ctl peer-transport --peer <fingerprint> --tier tier2 --dial-policy inbo
 ```
 
 A peer configured this way is in a third state — not offline, but *expected to
-arrive*. **1.0.4's interface does not distinguish it from offline**, so between
+arrive*. **1.0.5's interface does not distinguish it from offline**, so between
 sessions that peer card will read as disconnected even though the setup is
 working exactly as configured.
 

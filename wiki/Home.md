@@ -11,7 +11,7 @@ It is not a conferencing app and not a music streamer. It moves raw audio
 between machines you own, with the latency and quality controls exposed rather
 than hidden.
 
-> **This wiki describes NetworkAudio 1.0.4.**
+> **This wiki describes NetworkAudio 1.0.5.**
 > Neither the macOS nor the Windows build is signed for distribution, so both
 > operating systems will block the download until you override that yourself.
 > Start at **[Installation](Installation.md)**, and read
@@ -54,7 +54,7 @@ Two limits worth knowing before you plan around them:
 
 - **Mode B needs a driver**, and neither installer registers it. It is a
   separate action inside the app — see [Virtual Driver](Virtual-Driver.md).
-- **On Windows that driver is unsigned**, so Mode B is not reachable in 1.0.4.
+- **On Windows that driver is unsigned**, so Mode B is not reachable in 1.0.5.
   See [Mode B on Windows](Versions-and-Compatibility.md#mode-b-on-windows-is-not-reachable-in-100).
 
 ---

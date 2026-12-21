@@ -27,6 +27,7 @@ mod mac_chrome;
 #[cfg(target_os = "macos")]
 mod mac_tray;
 mod service;
+mod update;
 #[cfg(windows)]
 mod win_daemon;
 mod webui;
@@ -1534,6 +1535,7 @@ mod command_timeout_tests {
 
 fn main() {
     let background_launch = std::env::args_os().any(|arg| arg == "--background");
+    let after_update = std::env::args_os().any(|arg| arg == "--after-update");
     #[cfg(target_os = "macos")]
     let mut _ui_guard = match service::enter_mac_ui_instance() {
         Ok(service::MacUiInstance::Primary(guard)) => Some(guard),
@@ -1575,6 +1577,7 @@ fn main() {
             toggle_window_zoom,
             show_window_menu,
             open_external_url,
+            update::install_update,
             open_permission_settings,
             minimize_window,
             hide_window,
@@ -1629,6 +1632,19 @@ fn main() {
                 mac_chrome::apply(&_w);
                 #[cfg(target_os = "windows")]
                 win_chrome::install(app.handle(), &_w);
+            }
+            if after_update {
+                // An in-app update just replaced this app. Bring the service
+                // to the new version before the webview starts so the first
+                // connection does not flash the service gate.
+                #[cfg(target_os = "macos")]
+                if let Err(error) = service::package_bootstrap_blocking() {
+                    warn(&format!("post-update daemon start failed: {}", error.message));
+                }
+                #[cfg(not(target_os = "macos"))]
+                if let Err(error) = ensure_daemon_blocking() {
+                    warn(&format!("post-update daemon start failed: {}", error.message));
+                }
             }
             if installer_bootstrap {
                 // The privileged OS installer copied only immutable program

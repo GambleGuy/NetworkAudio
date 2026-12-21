@@ -24,8 +24,8 @@ import { openShortcutSheet } from '../components/ShortcutSheet';
 import { Sheet } from '../components/Sheet';
 import { toast } from '../components/Toasts';
 import { appVersion } from '../lib/appInfo';
-import { openExternal, WIKI } from '../lib/external';
-import { checkForUpdate } from '../lib/updates';
+import { WIKI } from '../lib/external';
+import { checkForUpdate, installUpdate } from '../lib/updates';
 import type { UpdateResult } from '../lib/updates';
 import { autostartView } from '../lib/autostart';
 import { bridgeCatalog, vendors } from '../lib/bridge';
@@ -1262,16 +1262,34 @@ function AboutCard() {
   // 拿不到版本时显示破折号，不显示 '0.0.0' 之类编出来的号——理由见 lib/appInfo.ts。
   const version = appVersion();
   const [update, setUpdate] = useState<UpdateState>({ phase: 'idle' });
+  const [installing, setInstalling] = useState(false);
+  const [installFailed, setInstallFailed] = useState(false);
 
   const check = async (): Promise<void> => {
     if (!version) return;
     setUpdate({ phase: 'checking' });
+    setInstallFailed(false);
     try {
       const result = await checkForUpdate(version);
       if (result.kind === 'available') setUpdate({ phase: 'available', result });
       else setUpdate({ phase: 'upToDate' });
     } catch {
       setUpdate({ phase: 'error' });
+    }
+  };
+
+  const install = async (result: Extract<UpdateResult, { kind: 'available' }>): Promise<void> => {
+    if (installing) return;
+    setInstallFailed(false);
+    setInstalling(true);
+    try {
+      const outcome = await installUpdate(result);
+      // Browser mode only opened the download page; the app stays untouched.
+      if (outcome === 'opened') setInstalling(false);
+    } catch (error) {
+      console.error('[audiohub] update install failed', error);
+      setInstalling(false);
+      setInstallFailed(true);
     }
   };
 
@@ -1303,16 +1321,27 @@ function AboutCard() {
         {update.phase === 'available' ? (
           <>
             <span className="muted small" data-testid="settings-about-update-status">
-              {t('settings.about.updateAvailable', { version: update.result.version })}
+              {installing
+                ? t('settings.about.updateInstalling')
+                : t('settings.about.updateAvailable', { version: update.result.version })}
             </span>
-            <button
-              className="btn small primary"
-              type="button"
-              data-testid="settings-about-update-download"
-              onClick={() => void openExternal(update.result.url)}
-            >
-              {t('settings.about.updateDownload')}
-            </button>
+            {!installing ? (
+              <button
+                className="btn small primary"
+                type="button"
+                data-testid="settings-about-update-download"
+                onClick={() => void install(update.result)}
+              >
+                {isTauri() && update.result.sha256
+                  ? t('settings.about.updateInstall')
+                  : t('settings.about.updateDownload')}
+              </button>
+            ) : null}
+            {installFailed ? (
+              <span className="muted small tone-danger" data-testid="settings-about-update-error">
+                {t('settings.about.updateInstallFailed')}
+              </span>
+            ) : null}
           </>
         ) : null}
         {version && update.phase !== 'checking' && update.phase !== 'available' ? (

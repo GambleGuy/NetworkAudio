@@ -181,7 +181,7 @@ A peer also carries a **dial policy** — `both` (the default), `outbound_only` 
 it. It matters on a tunnel that only carries connections one way, where the side
 that cannot originate otherwise keeps dialling a peer it can never reach.
 
-**There is no interface for it in 1.0.4.** It is set from the command line, and
+**There is no interface for it in 1.0.5.** It is set from the command line, and
 must be written together with the connection method:
 
 ```
