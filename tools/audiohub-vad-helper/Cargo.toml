@@ -1,6 +1,6 @@
 [package]
 name = "audiohub-vad-helper"
-version = "1.0.2"
+version = "1.0.3"
 edition = "2021"
 license = "Apache-2.0"
 description = "Elevated, fixed-purpose installer for AudioHubVad on Windows"

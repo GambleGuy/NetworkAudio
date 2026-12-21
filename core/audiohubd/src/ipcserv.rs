@@ -1259,6 +1259,9 @@ fn settings_view(inner: &Arc<DaemonInner>) -> DaemonSettings {
                 ),
             }
         };
+    // What the microphone picker should name next to "system default": the
+    // input Share mode will really serve while no device is pinned.
+    let share_input_default_name = audiohub_core::audio::default_input_name();
     DaemonSettings {
         mode: s.mode,
         effective_mode: haldev::effective_mode(inner),
@@ -1304,6 +1307,7 @@ fn settings_view(inner: &Arc<DaemonInner>) -> DaemonSettings {
         share_input_device: s.share_input_device.clone(),
         share_input_device_name,
         share_input_device_present,
+        share_input_default_name,
         // 报的是**生效值**（与 daemon.status 的 name 同一个），不是存盘的覆盖：
         // `AUDIOHUB_NAME` 生效时两者不一样，而界面显示的必须是这台机器现在真的
         // 叫什么。「用户存过什么」由下面那个 source 区分。

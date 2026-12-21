@@ -72,7 +72,7 @@ checksum = "d3fb67a6e08acf24fdeccbac2cb6ac4305825bd1f117462e0e6f2f193345ad56"
 
 [[package]]
 name = "audiohub-airplay"
-version = "1.0.2"
+version = "1.0.3"
 dependencies = [
  "aes",
  "alac",
@@ -108,7 +108,7 @@ dependencies = [
 
 [[package]]
 name = "audiohub-cli"
-version = "1.0.2"
+version = "1.0.3"
 dependencies = [
  "anyhow",
  "audiohub-core",
@@ -123,7 +123,7 @@ dependencies = [
 
 [[package]]
 name = "audiohub-core"
-version = "1.0.2"
+version = "1.0.3"
 dependencies = [
  "anyhow",
  "audiohub-dsp",
@@ -145,11 +145,11 @@ dependencies = [
 
 [[package]]
 name = "audiohub-dsp"
-version = "1.0.2"
+version = "1.0.3"
 
 [[package]]
 name = "audiohub-ipc"
-version = "1.0.2"
+version = "1.0.3"
 dependencies = [
  "audiohub-core",
  "audiohub-net",
@@ -160,7 +160,7 @@ dependencies = [
 
 [[package]]
 name = "audiohub-net"
-version = "1.0.2"
+version = "1.0.3"
 dependencies = [
  "anyhow",
  "audiohub-core",
@@ -184,7 +184,7 @@ dependencies = [
 
 [[package]]
 name = "audiohub-security"
-version = "1.0.2"
+version = "1.0.3"
 dependencies = [
  "quick-xml",
  "windows-sys 0.52.0",
@@ -192,7 +192,7 @@ dependencies = [
 
 [[package]]
 name = "audiohub-vad-helper"
-version = "1.0.2"
+version = "1.0.3"
 dependencies = [
  "serde",
  "serde_json",
@@ -202,7 +202,7 @@ dependencies = [
 
 [[package]]
 name = "audiohubd"
-version = "1.0.2"
+version = "1.0.3"
 dependencies = [
  "anyhow",
  "audiohub-airplay",

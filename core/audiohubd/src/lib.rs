@@ -48,6 +48,8 @@ mod mux;
 mod output_caps;
 /// plan §15：每对端 × 每方向的传输档位（持久化 + 失效隔离）。
 mod peer_transport;
+/// Keeps a Mac awake while audio streams are active (macOS only; no-op elsewhere).
+mod power;
 /// docs/physical-presentation-1.0.2-design.md §5: consumer-side presentation
 /// policy (decision, naming, platform targets, mic gate, rebuild scheduling).
 pub(crate) mod presentation;
@@ -782,6 +784,13 @@ pub fn start_daemon(cfg: DaemonCfg) -> Result<DaemonHandle> {
         threads.push(spawn(
             "ahb-devwatch",
             Box::new(move || device_watch_loop(i)),
+        )?);
+    }
+    {
+        let i = inner.clone();
+        threads.push(spawn(
+            "ahb-power",
+            Box::new(move || power::watch_loop(i)),
         )?);
     }
     {

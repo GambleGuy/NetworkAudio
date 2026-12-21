@@ -415,6 +415,19 @@ fn choices_from_entries(entries: Vec<DeviceEntry>) -> Vec<InputDeviceChoice> {
     out
 }
 
+/// Display name of the current system-default input device, without opening
+/// it. `None` when the host has no default input. Share mode uses this to
+/// show which microphone is really served while the picker says "system
+/// default".
+pub fn default_input_name() -> Option<String> {
+    #[cfg(feature = "fake-audio")]
+    if let Some(world) = fake::active() {
+        return world.devices_report().default_input;
+    }
+    let host = cpal::default_host();
+    host.default_input_device().and_then(|d| d.name().ok())
+}
+
 /// Whether the input device a Share-mode pin names is present right now. An
 /// empty id means "system default" and asks the ordinary default endpoint.
 pub fn input_device_present(id: &str) -> bool {

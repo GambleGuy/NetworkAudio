@@ -30,6 +30,8 @@ import type { AppMode } from './mode';
 import { readLatency, readQuality } from '../lib/metrics';
 import { capResults, discoverKey } from '../lib/discovery';
 import { sanitizeDaemonSettings } from '../lib/airplay';
+import { decodeModeAPrefs, encodeModeAPrefs, MODE_A_PREFS_KEY } from '../lib/modeAPrefs';
+import type { ModeAPrefs } from '../lib/modeAPrefs';
 
 const SETTINGS_KEY = 'audiohub.ui.settings';
 
@@ -117,6 +119,16 @@ export interface AppState {
   route: { view: ViewName; peerFp: string | null };
 }
 
+function loadModeAPrefs(): ModeAPrefs {
+  try { return decodeModeAPrefs(localStorage.getItem(MODE_A_PREFS_KEY)); } catch {
+    return decodeModeAPrefs(null);
+  }
+}
+
+function persistModeAPrefs(prefs: ModeAPrefs): void {
+  try { localStorage.setItem(MODE_A_PREFS_KEY, encodeModeAPrefs(prefs)); } catch { /* ignore */ }
+}
+
 function loadSettings(): LocalSettings {
   // **这份只是缓存**（spec-ui §2）：设置的真身在 daemon 里（settings.get/set，
   // 落盘 <config>/settings.json）。留着它只为两件事：首帧还没拿到回包时不闪，
@@ -138,6 +150,8 @@ function loadSettings(): LocalSettings {
   return dft;
 }
 
+const initialModeAPrefs = loadModeAPrefs();
+
 const initial: AppState = {
   conn: 'connecting',
   mode: 'browser',
@@ -156,9 +170,9 @@ const initial: AppState = {
   pairing: null,
   discover: { running: false, results: [] },
   monitorPref: {},
-  bridgePref: {},
-  spkSourcePref: {},
-  spkBackendPref: {},
+  bridgePref: initialModeAPrefs.bridgePref,
+  spkSourcePref: initialModeAPrefs.spkSourcePref,
+  spkBackendPref: initialModeAPrefs.spkBackendPref,
   spkFault: {},
   // 系统权限。**全部只活在内存里**：授权门要在每次启动时重新探测，落盘任何
   // 「已看过」标记都会在用户撤销授权后把门永久藏起来。
@@ -243,6 +257,12 @@ export const actions = {
         addrHistory: nextAddr,
       };
     });
+    // Pruning unpaired peers is a real preference change and has to survive the
+    // next restart too, or the removed fingerprints would come back from disk.
+    if (authoritative) {
+      const s = getState();
+      persistModeAPrefs({ bridgePref: s.bridgePref, spkSourcePref: s.spkSourcePref, spkBackendPref: s.spkBackendPref });
+    }
   },
 
   upsertSession(info: SessionInfo | null | undefined): void {
@@ -397,14 +417,20 @@ export const actions = {
 
   setBridgePref(fp: string, value: string): void {
     setState((s) => ({ bridgePref: { ...s.bridgePref, [fp]: value } }));
+    const s = getState();
+    persistModeAPrefs({ bridgePref: s.bridgePref, spkSourcePref: s.spkSourcePref, spkBackendPref: s.spkBackendPref });
   },
 
   setSpkSourcePref(fp: string, value: string): void {
     setState((s) => ({ spkSourcePref: { ...s.spkSourcePref, [fp]: value } }));
+    const s = getState();
+    persistModeAPrefs({ bridgePref: s.bridgePref, spkSourcePref: s.spkSourcePref, spkBackendPref: s.spkBackendPref });
   },
 
   setSpkBackendPref(fp: string, value: string): void {
     setState((s) => ({ spkBackendPref: { ...s.spkBackendPref, [fp]: value } }));
+    const s = getState();
+    persistModeAPrefs({ bridgePref: s.bridgePref, spkSourcePref: s.spkSourcePref, spkBackendPref: s.spkBackendPref });
   },
 
   /** reason 传 null = 清除（开启成功、或用户换了来源重试）。 */

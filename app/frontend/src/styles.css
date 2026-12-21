@@ -2211,6 +2211,10 @@ body .sel-pop.up:not(.open) { transform: translateY(4px) scale(.96); }
   color: var(--text-dim);
   white-space: nowrap;
 }
+.about-update {
+  display: flex; align-items: center; flex-wrap: wrap; gap: 10px;
+  margin-top: 10px;
+}
 
 .addr-list { list-style: none; display: flex; flex-direction: column; gap: 6px; }
 .addr-list li { display: flex; align-items: baseline; gap: 8px; font-size: 13px; }

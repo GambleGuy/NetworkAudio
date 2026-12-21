@@ -356,6 +356,12 @@ fn fake_share_input_pin_uses_the_chosen_device_and_recovers() {
     let guard = fake::install(world()).expect("install fake world");
     let (a, b) = linked();
 
+    // With no pin, the view names the system default input that is really
+    // served, so the picker can show it next to "System default".
+    let initial = b.ok(methods::SETTINGS_GET, json!({}));
+    assert_eq!(initial["share_input_device"], json!(""));
+    assert_eq!(initial["share_input_default_name"], json!(MIC1));
+
     let choices = b.ok(methods::DEVICES_INPUTS_LIST, json!({}));
     let ids: Vec<&str> = choices
         .as_array()

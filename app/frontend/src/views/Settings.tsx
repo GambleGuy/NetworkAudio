@@ -24,7 +24,9 @@ import { openShortcutSheet } from '../components/ShortcutSheet';
 import { Sheet } from '../components/Sheet';
 import { toast } from '../components/Toasts';
 import { appVersion } from '../lib/appInfo';
-import { WIKI } from '../lib/external';
+import { openExternal, WIKI } from '../lib/external';
+import { checkForUpdate } from '../lib/updates';
+import type { UpdateResult } from '../lib/updates';
 import { autostartView } from '../lib/autostart';
 import { bridgeCatalog, vendors } from '../lib/bridge';
 import { fmt, IS_MAC } from '../lib/fmt';
@@ -406,8 +408,16 @@ function ShareOptions({ writing, noSettings, onPush }: {
   }, []);
 
   const pinned = ds?.share_input_device || '';
+  const defaultName = ds?.share_input_default_name || '';
   const options = [
-    { value: '', label: t('settings.share.inputDefault') },
+    {
+      value: '',
+      // Say which microphone "System default" really means, so it is clear
+      // what Share mode serves without pinning anything.
+      label: defaultName
+        ? `${t('settings.share.inputDefault')} (${defaultName})`
+        : t('settings.share.inputDefault'),
+    },
     ...inputs.map((d) => ({ value: d.id, label: d.name })),
   ];
   // A pinned device that is unplugged stays visible so the user can see why
@@ -1241,9 +1251,31 @@ export function SettingsView() {
  * 它与「本机身份」不重合：那几行说的是**这台机器**（名称、指纹），配对时要核对的
  * 东西；这一块说的是**这个程序**。两者恰好都叫「身份」，但没有一个字段是共用的。
  */
+type UpdateState =
+  | { phase: 'idle' }
+  | { phase: 'checking' }
+  | { phase: 'upToDate' }
+  | { phase: 'available'; result: Extract<UpdateResult, { kind: 'available' }> }
+  | { phase: 'error' };
+
 function AboutCard() {
   // 拿不到版本时显示破折号，不显示 '0.0.0' 之类编出来的号——理由见 lib/appInfo.ts。
   const version = appVersion();
+  const [update, setUpdate] = useState<UpdateState>({ phase: 'idle' });
+
+  const check = async (): Promise<void> => {
+    if (!version) return;
+    setUpdate({ phase: 'checking' });
+    try {
+      const result = await checkForUpdate(version);
+      if (result.kind === 'available') setUpdate({ phase: 'available', result });
+      else setUpdate({ phase: 'upToDate' });
+    } catch {
+      setUpdate({ phase: 'error' });
+    }
+  };
+
+  useEffect(() => { void check(); /* eslint-disable-line react-hooks/exhaustive-deps */ }, [version]);
 
   return (
     <section className="card block" data-testid="settings-about">
@@ -1257,6 +1289,42 @@ function AboutCard() {
         <code className="about-version" data-testid="settings-about-version">
           {version != null ? t('settings.about.version', { version }) : t('common.dash')}
         </code>
+      </div>
+      <div className="about-update" data-testid="settings-about-update">
+        {update.phase === 'checking' ? (
+          <span className="muted small" data-testid="settings-about-update-status">{t('settings.about.updateChecking')}</span>
+        ) : null}
+        {update.phase === 'upToDate' ? (
+          <span className="muted small" data-testid="settings-about-update-status">{t('settings.about.updateUpToDate')}</span>
+        ) : null}
+        {update.phase === 'error' ? (
+          <span className="muted small" data-testid="settings-about-update-status">{t('settings.about.updateFailed')}</span>
+        ) : null}
+        {update.phase === 'available' ? (
+          <>
+            <span className="muted small" data-testid="settings-about-update-status">
+              {t('settings.about.updateAvailable', { version: update.result.version })}
+            </span>
+            <button
+              className="btn small primary"
+              type="button"
+              data-testid="settings-about-update-download"
+              onClick={() => void openExternal(update.result.url)}
+            >
+              {t('settings.about.updateDownload')}
+            </button>
+          </>
+        ) : null}
+        {version && update.phase !== 'checking' && update.phase !== 'available' ? (
+          <button
+            className="btn small"
+            type="button"
+            data-testid="settings-about-update-check"
+            onClick={() => void check()}
+          >
+            {t('settings.about.updateCheck')}
+          </button>
+        ) : null}
       </div>
       {/* 文档的常驻入口。散落在各区块旁的深链解释的是**那一块**；这一条是目录
           本身——用户想「从头读一遍」时，不该只能靠碰巧点开某个深链再往回爬。 */}

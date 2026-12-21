@@ -433,6 +433,11 @@ pub struct DaemonSettings {
     /// when no device is pinned.
     #[serde(default)]
     pub share_input_device_present: bool,
+    /// Display name of the current system-default input device. Lets the
+    /// Share-mode picker show the actually used microphone even while
+    /// "system default" is selected. `None` when there is no default input.
+    #[serde(default)]
+    pub share_input_default_name: Option<String>,
     /// 这台机器**此刻叫什么**（用户 2026-08-10 第 9 条：本机名称可自定义）。
     ///
     /// 写：空串 = 清除覆盖，回到 `local_hostname()`。读：这里报的是**生效值**，

@@ -909,6 +909,8 @@ export interface DaemonSettings {
   share_input_device_name?: string | null;
   /** Whether the pinned device is connected right now. */
   share_input_device_present?: boolean;
+  /** Name of the current system-default input (shown while "System default" is selected). */
+  share_input_default_name?: string | null;
   /** 原生系统表面使用的已解析语种；仅本地 Tauri App 写入。 */
   native_locale?: 'zh-CN' | 'en-US' | string;
   /**

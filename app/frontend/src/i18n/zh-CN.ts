@@ -1168,6 +1168,12 @@ export const zhCN = {
   // 版本号整句带进占位符，不在组件里拼 '版本 ' + v——语序在别的语种里会散架。
   'settings.about.title': '关于',
   'settings.about.version': '版本 {version}',
+  'settings.about.updateCheck': '检查更新',
+  'settings.about.updateChecking': '正在检查更新…',
+  'settings.about.updateUpToDate': '已是最新版本',
+  'settings.about.updateAvailable': '有新版本 {version}',
+  'settings.about.updateDownload': '下载',
+  'settings.about.updateFailed': '检查更新失败',
 
   'settings.perm.title': '系统权限',
   // Windows 侧 daemon 对每一项都回「本平台无需授权」（core/audiohub-core/src/
