@@ -1,4 +1,4 @@
-// i18n。简体中文与美式英语都是完整发布语种，中文仍是默认回退。
+// i18n。简体中文与美式英语都是完整发布语种，英文是默认回退。
 //
 // 为什么手写而不是 i18next：这里需要的全部能力是「按稳定键查一条整句 + 具名占位符
 // 插值」。i18next 为此要带进 ~40KB 运行时、一套异步加载/命名空间/后端插件的生命周期，
@@ -31,7 +31,7 @@ const CATALOGUES: Record<Locale, Record<MsgKey, string>> = {
  */
 export const LOCALES = Object.keys(CATALOGUES) as readonly Locale[];
 
-export const DEFAULT_LOCALE: Locale = 'zh-CN';
+export const DEFAULT_LOCALE: Locale = 'en-US';
 
 /** 每个语种在选择器里的自称（endonym）——用英文写「Chinese」的菜单是选不动的。 */
 export const LOCALE_ENDONYM: Record<Locale, string> = {
@@ -50,7 +50,7 @@ export function getLocale(): Locale {
  */
 export function setLocale(loc: string): Locale {
   current = (Object.prototype.hasOwnProperty.call(CATALOGUES, loc) ? loc : DEFAULT_LOCALE) as Locale;
-  document.documentElement.lang = current;
+  if (typeof document !== 'undefined') document.documentElement.lang = current;
   return current;
 }
 

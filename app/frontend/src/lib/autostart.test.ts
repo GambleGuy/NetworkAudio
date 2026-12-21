@@ -15,7 +15,7 @@
 // direction again, this file keeps offering a live switch that errors.
 
 import { describe, it, expect } from 'vitest';
-import { t } from '../i18n';
+import { setLocale, t } from '../i18n';
 import { autostartNote, autostartToggleable, autostartView } from './autostart';
 import type { AutostartFields } from './autostart';
 
@@ -136,6 +136,7 @@ describe('the notes the view can ask for all exist in the catalogue', () => {
   // reason is intentionally not interpolated because it may use another UI
   // locale; the detailed diagnostic remains in the service log.
   it('tells the orphaned user they can still switch it off', () => {
+    setLocale('zh-CN');
     const s = t('settings.startup.orphaned');
     expect(s).toContain('关闭');
     expect(s).not.toContain('not a bundle');

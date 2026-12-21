@@ -37,4 +37,4 @@
 
 ---
 
-This wiki describes **NetworkAudio 1.0.5**.
+This wiki describes **NetworkAudio 1.0.6**.

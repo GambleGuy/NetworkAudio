@@ -661,8 +661,11 @@ fn ensure_daemon_blocking() -> Result<IpcEndpointJson, DaemonError> {
 
     #[cfg(windows)]
     if let Some(ep) = read_endpoint_raw() {
-        if endpoint_alive(&ep) && ep.ipc_version == IPC_VERSION {
-            win_daemon::check(&ep)?;
+        if endpoint_alive(&ep) && ep.ipc_version == IPC_VERSION && win_daemon::check(&ep).is_err() {
+            // The endpoint belongs to an older AudioHub or NetworkAudio build,
+            // for example a daemon that outlived an uninstall. Ask it to shut
+            // down through its own authenticated IPC, then start this build.
+            stop_mismatched_windows_daemon(&ep)?;
         }
     }
 
@@ -896,8 +899,8 @@ enum NativeLocale {
 impl NativeLocale {
     fn parse(value: Option<&str>) -> Self {
         match value {
-            Some("en-US") => Self::EnUs,
-            _ => Self::ZhCn,
+            Some("zh-CN") => Self::ZhCn,
+            _ => Self::EnUs,
         }
     }
 
@@ -1324,6 +1327,74 @@ fn quit_ui(app: AppHandle) {
     app.exit(0);
 }
 
+/// Ask a running daemon that does not match this App build to stop, using the
+/// bundled CLI with the token from `ipc.json`. This clears an old AudioHub
+/// service that stayed alive after its uninstall. The process is never killed
+/// directly; if it does not answer the authenticated shutdown, report a
+/// conflict with recovery steps.
+#[cfg(windows)]
+fn stop_mismatched_windows_daemon(ep: &IpcEndpointJson) -> Result<(), DaemonError> {
+    let Some(bin) = cli_binary() else {
+        return Err(DaemonError::new(
+            "service-conflict",
+            "An older AudioHub service is still running",
+        )
+        .with_detail(
+            "End audiohubd.exe in Task Manager, then start NetworkAudio again. No unverified process was stopped.",
+        ));
+    };
+    warn(&format!(
+        "stopping an older service process (pid {}) before starting this build",
+        ep.pid
+    ));
+    let mut cmd = Command::new(&bin);
+    cmd.args(["ctl", "shutdown", "--json"])
+        .stdin(Stdio::null())
+        .stdout(Stdio::null())
+        .stderr(Stdio::null());
+    spawn_without_console(&mut cmd);
+    match cmd.spawn() {
+        Ok(mut child) => {
+            let deadline = Instant::now() + Duration::from_secs(8);
+            loop {
+                match child.try_wait() {
+                    Ok(Some(_)) => break,
+                    Ok(None) if Instant::now() < deadline => {
+                        std::thread::sleep(Duration::from_millis(100));
+                    }
+                    _ => {
+                        let _ = child.kill();
+                        break;
+                    }
+                }
+            }
+        }
+        Err(error) => warn(&format!("older service shutdown request failed: {error}")),
+    }
+    let deadline = Instant::now() + Duration::from_secs(8);
+    loop {
+        let port_open = port_alive(ep.port);
+        let still_recorded = read_endpoint_raw().is_some_and(|current| current.pid == ep.pid);
+        let process_gone = matches!(
+            endpoint_owner::process_start(ep.pid),
+            endpoint_owner::ProcStart::Missing
+        );
+        if !port_open && !still_recorded && process_gone {
+            return Ok(());
+        }
+        if Instant::now() >= deadline {
+            return Err(DaemonError::new(
+                "service-conflict",
+                "An older AudioHub service is still running",
+            )
+            .with_detail(
+                "The old service did not stop. Restart Windows, or end audiohubd.exe in Task Manager, then start NetworkAudio again.",
+            ));
+        }
+        std::thread::sleep(Duration::from_millis(150));
+    }
+}
+
 /// Best effort `daemon.shutdown` over IPC (that is exactly what `ctl shutdown`
 /// sends), then quit. A failure here must not trap the user in the app.
 fn shutdown_daemon_blocking() {
@@ -1477,9 +1548,10 @@ mod native_locale_tests {
     }
 
     #[test]
-    fn unknown_or_missing_persisted_locale_preserves_the_chinese_default() {
-        assert_eq!(NativeLocale::parse(None), NativeLocale::ZhCn);
-        assert_eq!(NativeLocale::parse(Some("fr-FR")), NativeLocale::ZhCn);
+    fn unknown_or_missing_persisted_locale_preserves_the_english_default() {
+        assert_eq!(NativeLocale::parse(None), NativeLocale::EnUs);
+        assert_eq!(NativeLocale::parse(Some("fr-FR")), NativeLocale::EnUs);
+        assert_eq!(NativeLocale::parse(Some("zh-CN")), NativeLocale::ZhCn);
     }
 
     #[cfg(target_os = "macos")]

@@ -1,10 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { deviceKindText, presentationLabel, reasonBucket } from './presentation';
+import { setLocale } from '../i18n';
 import { enUS } from '../i18n/en-US';
 import { zhCN } from '../i18n/zh-CN';
 import type { PeerState } from '../ipc/types';
 
 describe('presentation indicator', () => {
+  setLocale('zh-CN');
+
   it('says nothing when the daemon reported nothing', () => {
     expect(presentationLabel(undefined)).toBeNull();
     expect(presentationLabel(null)).toBeNull();
