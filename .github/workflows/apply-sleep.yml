@@ -1,0 +1,24 @@
+name: apply-sleep
+on: workflow_dispatch
+permissions:
+  contents: write
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Apply sleep fix
+        run: |
+          tr -d '\n' < .tmp-sleep/part00 | base64 -d | gunzip > /tmp/sleep.patch
+          git apply /tmp/sleep.patch
+          sed -i 's/1\.0\.6/1.0.7/g' wiki/*.md
+          git config user.name "GambleGuy"
+          git config user.email "gambleguy@users.noreply.github.com"
+          git add core app wiki
+          git commit -m "Keep the Mac awake for AirPlay on power; release 1.0.7"
+          git push origin HEAD:main
+          git rm -r .tmp-sleep
+          git commit -m "Remove temporary sleep fix payload"
+          git push origin HEAD:main
