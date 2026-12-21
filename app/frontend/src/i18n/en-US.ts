@@ -706,6 +706,8 @@ export const enUS = {
   'settings.startup.unsupported': 'This version cannot configure automatic startup.',
   'settings.startup.orphaned': 'Installed NetworkAudio.app still starts at login. This build can’t retarget it, but can turn it off.',
   'settings.startup.unknown': 'This service does not support automatic startup settings. It may be an older version.',
+  'settings.power.lidTitle': 'Keep awake with lid closed on power',
+  'settings.power.lidNote': 'Only while audio is playing and the Mac is connected to power. On battery, closing the lid still puts it to sleep.',
   'settings.shortcuts.resetAll': 'Reset all',
   'shortcuts.action.peers': 'Peers',
   'shortcuts.action.stats': 'Stats',

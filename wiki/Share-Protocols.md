@@ -234,7 +234,7 @@ Toggling Enable AirPlay off and on re-runs the whole startup sequence.
 > the time — an earlier RAOP-based receiver that no longer exists in the source.
 > The volume contract they describe is unchanged and still current, but the
 > numbers themselves have **never** been re-taken against the AirPlay 2 stack,
-> and never against a released 1.0.9 installer. They are history, not acceptance
+> and never against a released 1.0.10 installer. They are history, not acceptance
 > evidence.
 
 A real macOS system AirPlay client sent audio to NetworkAudio on `30-win`; this was

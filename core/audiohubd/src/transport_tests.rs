@@ -1990,6 +1990,12 @@ fn every_writable_setting_key_is_really_honoured() {
                 .cloned()
                 .unwrap_or(Value::Null)
         }),
+        // Ships ON, so `false` is the away-from-default value.
+        ("keep_awake_lid_closed", json!(false), &|v: &Value| {
+            v.get("keep_awake_lid_closed")
+                .cloned()
+                .unwrap_or(Value::Null)
+        }),
         // Empty is the only always-valid value here: a newly pinned device
         // must be connected, and the test node has no real input device.
         ("share_input_device", json!(""), &|v: &Value| {

@@ -657,6 +657,7 @@ fn dispatch(inner: &Arc<DaemonInner>, method: &str, params: &Value) -> Result<Va
                 // Consumer-side switch: the next haldev reconcile pass reads
                 // the live record and re-evaluates every peer.
                 set_bool!("present_physical_devices", present_physical_devices);
+                set_bool!("keep_awake_lid_closed", keep_awake_lid_closed);
                 if let Some(v) = params.get("discovery_announce").and_then(Value::as_bool) {
                     next.discovery_announce = v;
                 }
@@ -1304,6 +1305,7 @@ fn settings_view(inner: &Arc<DaemonInner>) -> DaemonSettings {
         hal_used: used as u8,
         share_device_facts: s.share_device_facts,
         present_physical_devices: s.present_physical_devices,
+        keep_awake_lid_closed: s.keep_awake_lid_closed,
         share_input_device: s.share_input_device.clone(),
         share_input_device_name,
         share_input_device_present,

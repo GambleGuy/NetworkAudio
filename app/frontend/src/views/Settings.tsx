@@ -1129,6 +1129,7 @@ function MiscCard({ writing, noSettings, onPush }: {
   noSettings: boolean;
   onPush: (patch: Partial<DaemonSettings>) => Promise<boolean>;
 }) {
+  const ds = useStore((s) => s.daemonSettings);
   const perms = useStore((s) => s.permissions);
   const cfgDir = IS_MAC ? '~/Library/Application Support/AudioHub' : '%APPDATA%\\AudioHub';
   const pending = perms.list.filter((p) => p.status !== 'granted').length;
@@ -1146,6 +1147,22 @@ function MiscCard({ writing, noSettings, onPush }: {
 
       <IdentityRows onPush={onPush} />
       <StartupRows writing={writing} noSettings={noSettings} onPush={onPush} />
+      {IS_MAC ? (
+        <SettingRow
+          title={t('settings.power.lidTitle')}
+          note={t('settings.power.lidNote')}
+          control={(
+            <Switch
+              testid="settings-keep-awake-lid-closed"
+              label={t('settings.power.lidTitle')}
+              checked={!!(ds && ds.keep_awake_lid_closed)}
+              pending={writing > 0}
+              disabled={noSettings}
+              onToggle={(want) => void onPush({ keep_awake_lid_closed: want })}
+            />
+          )}
+        />
+      ) : null}
 
       <SettingRow
         title={t('settings.paths.configDir')}

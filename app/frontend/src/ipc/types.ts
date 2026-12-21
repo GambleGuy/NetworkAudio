@@ -901,6 +901,11 @@ export interface DaemonSettings {
    */
   present_physical_devices?: boolean;
   /**
+   * macOS: disable lid-close sleep while audio is playing on AC power.
+   * Absent from an older daemon reads as off.
+   */
+  keep_awake_lid_closed?: boolean;
+  /**
    * Share mode: pinned input device id. Empty = system default microphone.
    * While the pinned device is disconnected the microphone is off.
    */

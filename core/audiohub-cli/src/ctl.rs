@@ -266,6 +266,9 @@ pub enum CtlCmd {
         /// virtual-device list when the peer shares it (design §5.3)
         #[arg(long)]
         present_physical_devices: Option<bool>,
+        /// macOS: keep audio playing with the lid closed while on AC power
+        #[arg(long)]
+        keep_awake_lid_closed: Option<bool>,
         /// Share mode: pin an input device by its id (listed by the App, or
         /// `{ id, name }` from `devices.inputs.list`). An empty value follows
         /// the system default microphone again.
@@ -821,6 +824,7 @@ fn request_for(cmd: &CtlCmd) -> Result<(&'static str, Value)> {
             name,
             share_device_facts,
             present_physical_devices,
+            keep_awake_lid_closed,
             share_input_device,
         } => {
             let mut p = serde_json::Map::new();
@@ -832,6 +836,9 @@ fn request_for(cmd: &CtlCmd) -> Result<(&'static str, Value)> {
             }
             if let Some(v) = present_physical_devices {
                 p.insert("present_physical_devices".into(), json!(v));
+            }
+            if let Some(v) = keep_awake_lid_closed {
+                p.insert("keep_awake_lid_closed".into(), json!(v));
             }
             if let Some(m) = mode {
                 p.insert("mode".into(), json!(m));
@@ -1375,6 +1382,7 @@ fn summarize(cmd: &CtlCmd, v: &Value) {
                  airplay_password_set={} airplay_max_senders={} airplay_ptp_backend={} \
                  autostart={} \
                  share_device_facts={} present_physical_devices={} \
+                 keep_awake_lid_closed={} \
                  virtual devices {}/{}",
                 val_str(v, "mode"),
                 val_str(v, "effective_mode"),
@@ -1394,6 +1402,7 @@ fn summarize(cmd: &CtlCmd, v: &Value) {
                 val_bool(v, "autostart"),
                 val_bool(v, "share_device_facts"),
                 val_bool(v, "present_physical_devices"),
+                val_bool(v, "keep_awake_lid_closed"),
                 val_u64(v, "hal_used"),
                 val_u64(v, "hal_capacity"),
             ));
@@ -1724,6 +1733,11 @@ mod tests {
             (
                 "present_physical_devices",
                 "--present-physical-devices=false",
+                json!(false),
+            ),
+            (
+                "keep_awake_lid_closed",
+                "--keep-awake-lid-closed=false",
                 json!(false),
             ),
             // Empty is the only always-valid value here: a pinned device must

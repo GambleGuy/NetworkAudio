@@ -95,6 +95,12 @@ fn present_physical_devices_by_default() -> bool {
     true
 }
 
+/// Keep the Mac awake with the lid closed while playing on AC power. Defaults
+/// ON so existing installs keep the v1.0.8 behaviour until they opt out.
+fn keep_awake_lid_closed_by_default() -> bool {
+    true
+}
+
 /// Exactly the fields this daemon owns. `effective_mode`, `hal_capacity` and
 /// `hal_used` are NOT here: they are derived at read time from what the driver
 /// is actually doing, and persisting a derived value is how the two ends come
@@ -165,6 +171,10 @@ pub(crate) struct StoredSettings {
     /// Additive field: no settings-version bump.
     #[serde(default = "present_physical_devices_by_default")]
     pub present_physical_devices: bool,
+    /// macOS: disable lid-close sleep while audio is playing on AC power.
+    /// Additive field: no settings-version bump, absent reads as ON.
+    #[serde(default = "keep_awake_lid_closed_by_default")]
+    pub keep_awake_lid_closed: bool,
     /// Share mode: the input device this machine offers to peers. Empty means
     /// the system default (the original behaviour). Otherwise the device id —
     /// the UID on macOS, the name on Windows — see `audio::InputDeviceChoice`.
@@ -244,6 +254,7 @@ impl Default for StoredSettings {
             // already has is presented, never what may be opened, and every
             // doubt still falls back to the virtual look.
             present_physical_devices: present_physical_devices_by_default(),
+            keep_awake_lid_closed: keep_awake_lid_closed_by_default(),
             // Empty: keep following the system default microphone until the
             // user pins a device.
             share_input_device: String::new(),
@@ -529,6 +540,7 @@ mod tests {
         );
         assert!(!d.remove_virtual_on_disconnect, "plan §7.3 freezes 'keep'");
         assert!(d.mark_offline_devices);
+        assert!(d.keep_awake_lid_closed, "lid-closed playback on power stays the default");
         // plan §7.1 calls both of these 「选项」. Both reach outside this process
         // to change a device the user is listening to; neither is a default.
         assert!(

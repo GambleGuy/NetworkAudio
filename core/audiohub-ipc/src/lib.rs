@@ -265,6 +265,9 @@ pub const SETTINGS_WRITABLE_KEYS: &[&str] = &[
     // virtual-device list. Both take effect live, without a restart.
     "share_device_facts",
     "present_physical_devices",
+    // macOS: disable lid-close sleep while playing on AC power. Writable so
+    // the App switch and `ctl settings` use the same daemon-owned value.
+    "keep_awake_lid_closed",
     // Share mode: pin the input device this machine offers to peers. Empty
     // clears the pin and follows the system default again.
     "share_input_device",
@@ -422,6 +425,10 @@ pub struct DaemonSettings {
     /// driver supports it. Writable. Same absent-means-`false` reading.
     #[serde(default)]
     pub present_physical_devices: bool,
+    /// macOS: keep playing with the lid closed while audio is active on AC
+    /// power. Absent from an older daemon reads as off (it had no such guard).
+    #[serde(default)]
+    pub keep_awake_lid_closed: bool,
     /// Share mode: the pinned input device id. Empty = system default.
     #[serde(default)]
     pub share_input_device: String,
@@ -1635,7 +1642,8 @@ pub struct PeerState {
 ///                        mark_offline_devices?, native_locale?, mode_a_volume_sync?,
 ///                        mode_a_mute_local?, discovery_announce?, autostart?,
 ///                        airplay_enabled?, airplay_name?, airplay_password?,
-///                        name?, share_device_facts?, present_physical_devices?}
+///                        name?, share_device_facts?, present_physical_devices?,
+///                        keep_awake_lid_closed?}
 ///                                             -> DaemonSettings
 ///       `airplay_password` is write-only. The reply contains only
 ///       `airplay_password_set`; the secret never enters a frontend store or

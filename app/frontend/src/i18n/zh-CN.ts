@@ -1104,6 +1104,8 @@ export const zhCN = {
   // 但**关得掉**——否则用户看到的是一条自己开过、界面却答不出状况的登录项。
   'settings.startup.orphaned': '开机自启仍在注册状态，由已安装的 NetworkAudio.app 写入。当前形态改不了它的指向，但可在此关闭。',
   'settings.startup.unknown': '当前服务不提供开机自启接口（服务版本较旧）。',
+  'settings.power.lidTitle': '接电源时合盖继续播放',
+  'settings.power.lidNote': '仅在播放音频且 Mac 接通电源时生效。使用电池时合盖仍会休眠。',
 
   // ---- 快捷键（二级菜单：⌘/ 与「设置 › 杂项 › 快捷键」开的是同一个面板）------
   // ⚠ `settings.shortcuts.title` 已删：编辑器与速查表合并成一个面板之后，

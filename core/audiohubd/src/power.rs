@@ -273,7 +273,9 @@ pub(crate) fn watch_loop(inner: Arc<DaemonInner>) {
                     let _ = clamshell_hold.take();
                 }
             }
-            let want_hold = streaming && clamshell::running_on_ac_power();
+            let lid_guard_enabled = crate::lk(&inner.settings).keep_awake_lid_closed;
+            let want_hold =
+                streaming && lid_guard_enabled && clamshell::running_on_ac_power();
             if want_hold && clamshell_hold.is_none() && !clamshell_failed {
                 match ClamshellHold::start() {
                     Some(hold) => {
