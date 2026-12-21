@@ -4,7 +4,7 @@
 //!
 //! Windows 侧的计划任务名叫 `AudioHubDaemon`，实际执行的却是 `audiohub-app.exe`
 //! （`scripts/install-windows-autostart.ps1` 的决定 3）。macOS 照同一个模型：
-//! 登录时启动 `AudioHub.app`，由它按 `app/src-tauri/src/main.rs::ensure_daemon`
+//! 登录时启动 `NetworkAudio.app`，由它按 `app/src-tauri/src/main.rs::ensure_daemon`
 //! 把 daemon 带起来。两端一致的理由不只是对称——App 才有托盘、才有那条
 //! 「退出界面（音频服务继续运行）」的语义；直接拉 daemon 会得到一台**没有任何
 //! 界面入口**的机器。
@@ -42,7 +42,7 @@
 //!
 //! macOS 判据是「daemon 位于某个 `*.app/Contents/MacOS/` 下」，或位于 App 经
 //! 管理员鉴权安装的精确 root-owned 版本目录；后一种仍固定把
-//! `/Applications/AudioHub.app` 写进登录项。Windows 判据是「daemon 旁边有
+//! `/Applications/NetworkAudio.app` 写进登录项。Windows 判据是「daemon 旁边有
 //! `audiohub-app.exe`」。普通构建/测试二进制两种都不满足，所以测试进程写不进
 //! 用户登录项。
 
@@ -54,11 +54,11 @@ use anyhow::{bail, Result};
 
 /// LaunchAgent 的 Label，也是 plist 的文件名。
 ///
-/// 刻意**不等于** bundle id（`com.audiohub.app`）：那个 id 归 LaunchServices /
+/// 刻意**不等于** bundle id（`com.gambleguy.networkaudio`）：那个 id 归 LaunchServices /
 /// `SMAppService` 所有，用同一个字符串注册一个手写 plist 只会让「这条登录项是谁
 /// 装的」在两套机制之间无法区分。
-pub(crate) const MAC_LABEL: &str = "com.audiohub.app.autostart";
-const MAC_INSTALLED_APP: &str = "/Applications/AudioHub.app";
+pub(crate) const MAC_LABEL: &str = "com.gambleguy.networkaudio.autostart";
+const MAC_INSTALLED_APP: &str = "/Applications/NetworkAudio.app";
 const MAC_SERVICE_VERSIONS: &str = "/Library/Application Support/AudioHub/service/versions";
 
 /// Windows 计划任务名。**与 `scripts/install-windows-autostart.ps1` 逐字相同**，
@@ -216,7 +216,7 @@ fn win_task_xml(app_exe: &Path, user: &str) -> String {
         r#"<?xml version="1.0" encoding="UTF-16"?>
 <Task version="1.2" xmlns="http://schemas.microsoft.com/windows/2004/02/mit/task">
   <RegistrationInfo>
-    <Description>AudioHub</Description>
+    <Description>NetworkAudio</Description>
   </RegistrationInfo>
   <Triggers>
     <LogonTrigger>
@@ -284,7 +284,7 @@ fn app_bundle_of(exe: &Path) -> Option<PathBuf> {
 /// Resolve the App launch target for either supported macOS daemon layout.
 ///
 /// The external form is deliberately exact: only a lowercase SHA-256 version
-/// directory below AudioHub's protected service root may nominate the fixed
+/// directory below NetworkAudio's protected service root may nominate the fixed
 /// installed App. A similarly named binary elsewhere remains unregistrable.
 #[allow(dead_code)]
 fn mac_app_target(exe: &Path) -> Option<PathBuf> {
@@ -593,7 +593,7 @@ fn probe() -> AutostartState {
             None => mac_state_uninstallable(
                 &dir,
                 MAC_LABEL,
-                "当前服务既不在 AudioHub.app 中，也不在受保护的 AudioHub 服务目录中，\
+                "当前服务既不在 NetworkAudio.app 中，也不在受保护的 NetworkAudio 服务目录中，\
                  没有一个稳定的启动目标可以写进登录项",
             ),
         }
@@ -751,7 +751,7 @@ fn apply(want: bool) -> Result<()> {
         }
         let exe = std::env::current_exe()?;
         let app = mac_app_target(&exe)
-            .ok_or_else(|| anyhow::anyhow!("当前服务不在受支持的 AudioHub 安装位置"))?;
+            .ok_or_else(|| anyhow::anyhow!("当前服务不在受支持的 NetworkAudio 安装位置"))?;
         // Apply(true) 也承担 stale 修复。若同 Label 的旧 job 仍在内存里，只覆盖
         // plist 后 mac_load 会看到 `print` 成功并按幂等路径返回，实际动作仍是旧的。
         // 先撤销旧 job，才能保证随后 bootstrap 的正是刚验证过的完整合约。
@@ -841,17 +841,17 @@ mod tests {
     fn only_a_real_bundle_layout_counts_as_installable() {
         assert_eq!(
             app_bundle_of(Path::new(
-                "/Applications/AudioHub.app/Contents/MacOS/audiohub"
+                "/Applications/NetworkAudio.app/Contents/MacOS/audiohub"
             )),
-            Some(PathBuf::from("/Applications/AudioHub.app")),
+            Some(PathBuf::from("/Applications/NetworkAudio.app")),
         );
         // 构建树里的 bundle 同样算数——用户此刻跑的就是这一个。
         assert_eq!(
             app_bundle_of(Path::new(
-                "/repo/app/src-tauri/target/release/bundle/macos/AudioHub.app/Contents/MacOS/audiohub"
+                "/repo/app/src-tauri/target/release/bundle/macos/NetworkAudio.app/Contents/MacOS/audiohub"
             )),
             Some(PathBuf::from(
-                "/repo/app/src-tauri/target/release/bundle/macos/AudioHub.app"
+                "/repo/app/src-tauri/target/release/bundle/macos/NetworkAudio.app"
             )),
         );
         for bad in [
@@ -859,12 +859,12 @@ mod tests {
             "/repo/target/debug/deps/audiohubd-1234abcd",
             "/repo/target/release/audiohubd",
             // 路径里含 .app，但不是 bundle 布局。
-            "/home/me/AudioHub.app/tmp/audiohubd",
-            "/home/me/AudioHub.app/Contents/Helpers/audiohubd",
+            "/home/me/NetworkAudio.app/tmp/audiohubd",
+            "/home/me/NetworkAudio.app/Contents/Helpers/audiohubd",
             // Contents 层名字不对。
-            "/home/me/AudioHub.app/Resources/MacOS/audiohubd",
+            "/home/me/NetworkAudio.app/Resources/MacOS/audiohubd",
             // 没有扩展名。
-            "/home/me/AudioHub/Contents/MacOS/audiohubd",
+            "/home/me/NetworkAudio/Contents/MacOS/audiohubd",
         ] {
             assert_eq!(
                 app_bundle_of(Path::new(bad)),
@@ -886,9 +886,9 @@ mod tests {
         );
         assert_eq!(
             mac_app_target(Path::new(
-                "/Applications/AudioHub.app/Contents/MacOS/audiohubd"
+                "/Applications/NetworkAudio.app/Contents/MacOS/audiohubd"
             )),
-            Some(PathBuf::from("/Applications/AudioHub.app"))
+            Some(PathBuf::from("/Applications/NetworkAudio.app"))
         );
 
         for bad in [
@@ -896,7 +896,7 @@ mod tests {
             "/Library/Application Support/AudioHub/service/versions/not-a-hash/audiohubd",
             "/Library/Application Support/AudioHub/service/versions/AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA/audiohubd",
             "/Library/Application Support/AudioHub/service/versions/0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef/audiohub",
-            "/tmp/AudioHub/service/versions/0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef/audiohubd",
+            "/tmp/NetworkAudio/service/versions/0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef/audiohubd",
         ] {
             assert_eq!(mac_app_target(Path::new(bad)), None, "unsafe layout: {bad}");
         }
@@ -930,7 +930,7 @@ mod tests {
     /// 那种失败在界面上与「已开启」完全一样。
     #[test]
     fn the_login_item_launches_the_app_and_runs_at_load() {
-        let body = mac_plist(MAC_LABEL, Path::new("/Applications/AudioHub.app"));
+        let body = mac_plist(MAC_LABEL, Path::new("/Applications/NetworkAudio.app"));
         assert!(
             body.contains(&format!("<string>{MAC_LABEL}</string>")),
             "{body}"
@@ -949,7 +949,7 @@ mod tests {
             "login must start a fresh App process: {body}"
         );
         assert!(
-            body.contains("<string>/Applications/AudioHub.app</string>"),
+            body.contains("<string>/Applications/NetworkAudio.app</string>"),
             "登录项没有指向 App bundle：{body}"
         );
         // 拉的是 App，**不是 daemon**（Windows 侧同一个模型）。
@@ -971,9 +971,9 @@ mod tests {
     /// 静默不启动：开关是开着的，登录时什么都不发生。
     #[test]
     fn a_path_with_xml_metacharacters_does_not_produce_a_broken_plist() {
-        let body = mac_plist(MAC_LABEL, Path::new("/Users/a&b/<x>/AudioHub.app"));
+        let body = mac_plist(MAC_LABEL, Path::new("/Users/a&b/<x>/NetworkAudio.app"));
         assert!(
-            body.contains("/Users/a&amp;b/&lt;x&gt;/AudioHub.app"),
+            body.contains("/Users/a&amp;b/&lt;x&gt;/NetworkAudio.app"),
             "{body}"
         );
         // 转义之后，除 DTD 那一行的 URL 外不该再有裸 `&`。
@@ -992,12 +992,12 @@ mod tests {
         let inspection = audiohub_security::inspect_macos_launch_agent_plist(
             &body,
             MAC_LABEL,
-            Some(Path::new("/Users/a&b/<x>/AudioHub.app")),
+            Some(Path::new("/Users/a&b/<x>/NetworkAudio.app")),
         );
         assert!(inspection.current, "完整合约未通过解析：{inspection:?}");
         assert_eq!(
             inspection.target.as_deref(),
-            Some("/Users/a&b/<x>/AudioHub.app"),
+            Some("/Users/a&b/<x>/NetworkAudio.app"),
             "转义之后读不回原路径"
         );
     }
@@ -1010,7 +1010,7 @@ mod tests {
     #[test]
     fn the_login_item_round_trips_through_the_filesystem() {
         let dir = tmp("roundtrip");
-        let app = PathBuf::from("/Applications/AudioHub.app");
+        let app = PathBuf::from("/Applications/NetworkAudio.app");
 
         let off = mac_state(&dir, MAC_LABEL, &app);
         assert!(
@@ -1021,7 +1021,7 @@ mod tests {
         mac_install(&dir, MAC_LABEL, &app).expect("install");
         let on = mac_state(&dir, MAC_LABEL, &app);
         assert!(on.enabled, "装完之后读不回来：{on:?}");
-        assert_eq!(on.target.as_deref(), Some("/Applications/AudioHub.app"));
+        assert_eq!(on.target.as_deref(), Some("/Applications/NetworkAudio.app"));
         assert!(dir.join(format!("{MAC_LABEL}.plist")).is_file());
         // 临时文件不许留下：launchd 会读整个目录，一个半截 plist 会被它抱怨。
         assert!(!dir.join(format!("{MAC_LABEL}.plist.tmp")).exists());
@@ -1044,32 +1044,32 @@ mod tests {
     #[test]
     fn a_stale_login_item_reports_the_path_it_actually_holds() {
         let dir = tmp("stale");
-        mac_install(&dir, MAC_LABEL, Path::new("/old/AudioHub.app")).expect("install");
-        let st = mac_state(&dir, MAC_LABEL, Path::new("/new/AudioHub.app"));
+        mac_install(&dir, MAC_LABEL, Path::new("/old/NetworkAudio.app")).expect("install");
+        let st = mac_state(&dir, MAC_LABEL, Path::new("/new/NetworkAudio.app"));
         assert!(st.enabled);
         assert_eq!(
             st.target.as_deref(),
-            Some("/old/AudioHub.app"),
+            Some("/old/NetworkAudio.app"),
             "报的是当前 bundle，不是登录项里真写着的那个"
         );
         let _ = std::fs::remove_dir_all(&dir);
     }
 
-    /// 仅仅仍指向同一个 App 不代表登录项仍是 AudioHub 写下的那条契约。
+    /// 仅仅仍指向同一个 App 不代表登录项仍是 NetworkAudio 写下的那条契约。
     ///
     /// 旧实现只从 ProgramArguments 里捞一个 `.app`，所以 RunAtLoad、ProcessType、
     /// Label 或参数被改坏时仍会把它报成 current，`autostart=true` 也就拒绝修复。
     #[test]
     fn a_matching_app_path_with_a_broken_contract_is_stale_and_repairable() {
         let dir = tmp("stale-mac-contract");
-        let app = Path::new("/Applications/AudioHub.app");
+        let app = Path::new("/Applications/NetworkAudio.app");
         let body = mac_plist(MAC_LABEL, app).replace("<true/>", "<false/>");
         std::fs::create_dir_all(&dir).expect("mkdir");
         std::fs::write(mac_plist_path(&dir, MAC_LABEL), body).expect("write plist");
 
         let state = mac_state(&dir, MAC_LABEL, app);
         assert!(state.enabled, "plist 存在却被报成 missing：{state:?}");
-        assert_eq!(state.target.as_deref(), Some("/Applications/AudioHub.app"));
+        assert_eq!(state.target.as_deref(), Some("/Applications/NetworkAudio.app"));
         assert!(
             !state.current,
             "RunAtLoad=false 仍被误报为 current：{state:?}"
@@ -1105,7 +1105,7 @@ mod tests {
     #[test]
     fn a_login_item_outliving_its_bundle_is_reported_and_can_still_be_switched_off() {
         let dir = tmp("orphan");
-        const WHY: &str = "当前服务不是从 AudioHub.app 里运行的";
+        const WHY: &str = "当前服务不是从 NetworkAudio.app 里运行的";
 
         // 前提：这个形态确实注册不了——测试二进制就是这样一个形态。
         assert_eq!(
@@ -1119,7 +1119,7 @@ mod tests {
         assert_eq!(none.reason.as_deref(), Some(WHY));
 
         // 上一个形态写下的那条。
-        mac_install(&dir, MAC_LABEL, Path::new("/Applications/AudioHub.app")).expect("install");
+        mac_install(&dir, MAC_LABEL, Path::new("/Applications/NetworkAudio.app")).expect("install");
         let st = mac_state_uninstallable(&dir, MAC_LABEL, WHY);
         assert!(
             st.enabled,
@@ -1131,7 +1131,7 @@ mod tests {
         );
         assert_eq!(
             st.target.as_deref(),
-            Some("/Applications/AudioHub.app"),
+            Some("/Applications/NetworkAudio.app"),
             "报不出登录项指着谁，用户就看不出它已经过期：{st:?}"
         );
         assert!(st.reason.is_some(), "说不出为什么开不了新的");
@@ -1261,10 +1261,10 @@ mod tests {
     /// 任务 XML 拉的是 **App**，触发器是登录，且它带着安装脚本里那几条设置。
     #[test]
     fn the_scheduled_task_xml_launches_the_app_at_logon() {
-        let xml = win_task_xml(Path::new(r"C:\Users\a\AudioHub\audiohub-app.exe"), r"PC\a");
+        let xml = win_task_xml(Path::new(r"C:\Users\a\NetworkAudio\audiohub-app.exe"), r"PC\a");
         assert!(xml.contains("<LogonTrigger>"), "{xml}");
         assert!(
-            xml.contains("<Command>C:\\Users\\a\\AudioHub\\audiohub-app.exe</Command>"),
+            xml.contains("<Command>C:\\Users\\a\\NetworkAudio\\audiohub-app.exe</Command>"),
             "{xml}"
         );
         assert!(xml.contains("<Arguments>--background</Arguments>"), "{xml}");

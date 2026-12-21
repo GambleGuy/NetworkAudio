@@ -221,35 +221,35 @@ lifecycle_lock_is_safe() {
 acquire_lifecycle_lock() {
   if ! lifecycle_path_exists "$LIFECYCLE_LOCK"; then
     candidate=$(/usr/bin/mktemp "${LIFECYCLE_LOCK}.candidate.XXXXXX") \
-      || lifecycle_fail 'could not prepare the AudioHub lifecycle lock'
+      || lifecycle_fail 'could not prepare the NetworkAudio lifecycle lock'
     /usr/sbin/chown root:wheel "$candidate" \
-      || { /bin/rm -f "$candidate"; lifecycle_fail 'could not own the AudioHub lifecycle lock'; }
+      || { /bin/rm -f "$candidate"; lifecycle_fail 'could not own the NetworkAudio lifecycle lock'; }
     /bin/chmod 0600 "$candidate" \
-      || { /bin/rm -f "$candidate"; lifecycle_fail 'could not protect the AudioHub lifecycle lock'; }
+      || { /bin/rm -f "$candidate"; lifecycle_fail 'could not protect the NetworkAudio lifecycle lock'; }
     lifecycle_lock_is_safe "$candidate" \
-      || { /bin/rm -f "$candidate"; lifecycle_fail 'the new AudioHub lifecycle lock is unsafe'; }
+      || { /bin/rm -f "$candidate"; lifecycle_fail 'the new NetworkAudio lifecycle lock is unsafe'; }
     if ! /bin/ln "$candidate" "$LIFECYCLE_LOCK" 2>/dev/null \
       && ! lifecycle_path_exists "$LIFECYCLE_LOCK"; then
       /bin/rm -f "$candidate"
-      lifecycle_fail 'could not publish the AudioHub lifecycle lock'
+      lifecycle_fail 'could not publish the NetworkAudio lifecycle lock'
     fi
     /bin/rm -f "$candidate" \
-      || lifecycle_fail 'could not finish preparing the AudioHub lifecycle lock'
+      || lifecycle_fail 'could not finish preparing the NetworkAudio lifecycle lock'
   fi
   lifecycle_lock_is_safe "$LIFECYCLE_LOCK" \
-    || lifecycle_fail 'the AudioHub lifecycle lock is a symlink or has unsafe metadata'
+    || lifecycle_fail 'the NetworkAudio lifecycle lock is a symlink or has unsafe metadata'
   lock_object_id=$(/usr/bin/stat -f '%i' "$LIFECYCLE_LOCK" 2>/dev/null || true)
-  [ -n "$lock_object_id" ] || lifecycle_fail 'could not identify the AudioHub lifecycle lock'
+  [ -n "$lock_object_id" ] || lifecycle_fail 'could not identify the NetworkAudio lifecycle lock'
   exec 9<> "$LIFECYCLE_LOCK" \
-    || lifecycle_fail 'could not open the AudioHub lifecycle lock'
+    || lifecycle_fail 'could not open the NetworkAudio lifecycle lock'
   lock_fd_object_id=$(/usr/bin/stat -f '%i' /dev/fd/9 2>/dev/null || true)
   [ "$lock_fd_object_id" = "$lock_object_id" ] \
-    || lifecycle_fail 'the AudioHub lifecycle lock changed while opening it'
+    || lifecycle_fail 'the NetworkAudio lifecycle lock changed while opening it'
   /usr/bin/lockf -s -t 0 9 \
-    || lifecycle_fail 'another AudioHub install or uninstall operation is already running'
+    || lifecycle_fail 'another NetworkAudio install or uninstall operation is already running'
   lifecycle_lock_is_safe "$LIFECYCLE_LOCK" \
     && [ "$(/usr/bin/stat -f '%i' "$LIFECYCLE_LOCK" 2>/dev/null || true)" = "$lock_object_id" ] \
-    || lifecycle_fail 'the AudioHub lifecycle lock changed after it was acquired'
+    || lifecycle_fail 'the NetworkAudio lifecycle lock changed after it was acquired'
 }
 acquire_lifecycle_lock"#;
 
@@ -281,13 +281,13 @@ acquire_lifecycle_lock"#;
 
     fn payload(app: &AppHandle) -> Result<PathBuf, DriverInstallError> {
         let resources = app.path().resource_dir().map_err(|e| {
-            DriverInstallError::new("payload-missing", "AudioHub driver package is unavailable")
+            DriverInstallError::new("payload-missing", "NetworkAudio driver package is unavailable")
                 .with_detail(e.to_string())
         })?;
         let resources = std::fs::canonicalize(&resources).map_err(|e| {
             DriverInstallError::new(
                 "payload-missing",
-                "AudioHub resource directory is unavailable",
+                "NetworkAudio resource directory is unavailable",
             )
             .with_detail(e.to_string())
         })?;
@@ -295,7 +295,7 @@ acquire_lifecycle_lock"#;
             std::fs::canonicalize(resources.join("installer/AudioHubDriver.pkg")).map_err(|e| {
                 DriverInstallError::new(
                     "payload-missing",
-                    "AudioHub does not contain its driver package",
+                    "NetworkAudio does not contain its driver package",
                 )
                 .with_detail(e.to_string())
             })?;
@@ -305,18 +305,18 @@ acquire_lifecycle_lock"#;
         {
             return Err(DriverInstallError::new(
                 "payload-invalid",
-                "AudioHub refused an invalid driver package path",
+                "NetworkAudio refused an invalid driver package path",
             ));
         }
         // The package digest is embedded in audiohub-app while compiling, then
         // this exact file is copied into the bundle before the outer signature
         // seals Resources. A same-user replacement in a writable .app cannot
-        // turn AudioHub's familiar authorization prompt into a root execution
+        // turn NetworkAudio's familiar authorization prompt into a root execution
         // primitive.
         if EXPECTED_PKG_SHA256.len() != 64 || sha256(&pkg)? != EXPECTED_PKG_SHA256 {
             return Err(DriverInstallError::new(
                 "payload-invalid",
-                "The bundled driver package does not match this AudioHub build",
+                "The bundled driver package does not match this NetworkAudio build",
             ));
         }
         let check = Command::new("/usr/sbin/pkgutil")
@@ -372,7 +372,7 @@ acquire_lifecycle_lock"#;
     fn install_pkg(app: &AppHandle, pkg: &Path) -> Result<(), DriverInstallError> {
         let shell = driver_install_shell(pkg);
         // NSAppleScript executes in-process, so the authorization sheet is
-        // attributed to AudioHub instead of a generic osascript helper.
+        // attributed to NetworkAudio instead of a generic osascript helper.
         mac_run_admin_shell(app, &shell)
     }
 
@@ -559,7 +559,7 @@ acquire_lifecycle_lock"#;
             let current = coreaudio_process_snapshot().map_err(|error| {
                 DriverInstallError::new(
                     "installed-unavailable",
-                    "The driver installed, but AudioHub could not inspect CoreAudio",
+                    "The driver installed, but NetworkAudio could not inspect CoreAudio",
                 )
                 .with_detail(error)
             })?;
@@ -610,7 +610,7 @@ acquire_lifecycle_lock"#;
         if !installed_valid() {
             return Err(DriverInstallError::new(
                 "installed-unavailable",
-                "The package completed, but the AudioHub driver is not usable",
+                "The package completed, but the NetworkAudio driver is not usable",
             ));
         }
         Ok(DriverInstallResult {
@@ -625,7 +625,7 @@ acquire_lifecycle_lock"#;
 
         #[test]
         fn authorized_driver_install_uses_the_shared_lock_before_mutation() {
-            let shell = driver_install_shell(Path::new("/Applications/AudioHub.app/driver.pkg"));
+            let shell = driver_install_shell(Path::new("/Applications/NetworkAudio.app/driver.pkg"));
             assert!(shell.contains(&format!("LIFECYCLE_LOCK='{LIFECYCLE_LOCK}'")));
             assert!(shell.contains("[ ! -L \"$path\" ]"));
             assert!(shell.contains("stat -f '%u'"));
@@ -822,13 +822,13 @@ mod platform {
                 let _ = std::fs::remove_file(&probe);
                 Err(DriverInstallError::new(
                     "payload-invalid",
-                    "AudioHub must be installed in a protected system location before installing its driver",
+                    "NetworkAudio must be installed in a protected system location before installing its driver",
                 ))
             }
             Err(error) if error.kind() == std::io::ErrorKind::PermissionDenied => Ok(()),
             Err(error) => Err(DriverInstallError::new(
                 "payload-invalid",
-                "Could not verify AudioHub installation permissions",
+                "Could not verify NetworkAudio installation permissions",
             )
             .with_detail(error.to_string())),
         }
@@ -838,14 +838,14 @@ mod platform {
         let resources = app.path().resource_dir().map_err(|error| {
             DriverInstallError::new(
                 "payload-missing",
-                "AudioHub resource directory is unavailable",
+                "NetworkAudio resource directory is unavailable",
             )
             .with_detail(error.to_string())
         })?;
         let resources = std::fs::canonicalize(&resources).map_err(|error| {
             DriverInstallError::new(
                 "payload-missing",
-                "AudioHub resource directory is unavailable",
+                "NetworkAudio resource directory is unavailable",
             )
             .with_detail(error.to_string())
         })?;
@@ -854,7 +854,7 @@ mod platform {
             std::fs::canonicalize(resources.join(DRIVER_RESOURCE_DIR)).map_err(|error| {
                 DriverInstallError::new(
                     "payload-missing",
-                    "AudioHub does not contain its Windows driver package",
+                    "NetworkAudio does not contain its Windows driver package",
                 )
                 .with_detail(error.to_string())
             })?;
@@ -863,7 +863,7 @@ mod platform {
         {
             return Err(DriverInstallError::new(
                 "payload-invalid",
-                "AudioHub refused an invalid Windows driver resource path",
+                "NetworkAudio refused an invalid Windows driver resource path",
             ));
         }
 
@@ -899,13 +899,13 @@ mod platform {
         if !valid_digest(expected_digest) {
             return Err(DriverInstallError::new(
                 "payload-invalid",
-                "This AudioHub build has no trusted Windows driver manifest",
+                "This NetworkAudio build has no trusted Windows driver manifest",
             ));
         }
         let path = std::fs::canonicalize(directory.join(name)).map_err(|error| {
             DriverInstallError::new(
                 "payload-missing",
-                format!("AudioHub driver resource is missing: {name}"),
+                format!("NetworkAudio driver resource is missing: {name}"),
             )
             .with_detail(error.to_string())
         })?;
@@ -918,7 +918,7 @@ mod platform {
         if !valid {
             return Err(DriverInstallError::new(
                 "payload-invalid",
-                format!("AudioHub refused an invalid driver resource: {name}"),
+                format!("NetworkAudio refused an invalid driver resource: {name}"),
             ));
         }
         let mut lock = OpenOptions::new()
@@ -928,14 +928,14 @@ mod platform {
             .map_err(|error| {
                 DriverInstallError::new(
                     "payload-invalid",
-                    format!("AudioHub could not lock driver resource: {name}"),
+                    format!("NetworkAudio could not lock driver resource: {name}"),
                 )
                 .with_detail(error.to_string())
             })?;
         if digest(&mut lock)? != expected_digest {
             return Err(DriverInstallError::new(
                 "payload-invalid",
-                format!("AudioHub driver resource does not match this build: {name}"),
+                format!("NetworkAudio driver resource does not match this build: {name}"),
             ));
         }
         Ok((path, lock))
@@ -1000,7 +1000,7 @@ mod platform {
             }
             return Err(DriverInstallError::new(
                 "install-failed",
-                "Windows could not start the AudioHub driver installer",
+                "Windows could not start the NetworkAudio driver installer",
             )
             .with_detail(error.to_string()));
         }
@@ -1036,7 +1036,7 @@ mod platform {
     fn unavailable(report: &DriverReport) -> DriverInstallError {
         let mut error = DriverInstallError::new(
             "installed-unavailable",
-            "The AudioHub driver package is installed but not usable",
+            "The NetworkAudio driver package is installed but not usable",
         );
         let mut detail = report.detail.clone();
         if !report.problem_codes.is_empty() {
@@ -1067,7 +1067,7 @@ mod platform {
                 if !report.package_installed {
                     return Err(DriverInstallError::new(
                         "install-failed",
-                        "Windows requested a restart but no AudioHub driver package is installed",
+                        "Windows requested a restart but no NetworkAudio driver package is installed",
                     )
                     .with_detail(report.detail));
                 }
@@ -1088,7 +1088,7 @@ mod platform {
             )),
             other => Err(DriverInstallError::new(
                 "install-failed",
-                "Windows could not install the AudioHub driver",
+                "Windows could not install the NetworkAudio driver",
             )
             .with_detail(format!(
                 "helper exit code {other}; post-install state: {}; {}",
@@ -1173,7 +1173,7 @@ fn install_driver_blocking(app: &AppHandle) -> Result<DriverInstallResult, Drive
     let lifecycle_guard = super::service::lock_mac_lifecycle().map_err(|error| {
         DriverInstallError::new(
             "service-conflict",
-            "AudioHub could not reserve its service lifecycle for driver installation",
+            "NetworkAudio could not reserve its service lifecycle for driver installation",
         )
         .with_detail(error.detail.unwrap_or(error.message))
     })?;
@@ -1183,7 +1183,7 @@ fn install_driver_blocking(app: &AppHandle) -> Result<DriverInstallResult, Drive
     let coreaudio_before = platform::coreaudio_process_snapshot().map_err(|error| {
         DriverInstallError::new(
             "install-failed",
-            "AudioHub could not inspect CoreAudio before installing the driver",
+            "NetworkAudio could not inspect CoreAudio before installing the driver",
         )
         .with_detail(error)
     })?;
@@ -1193,7 +1193,7 @@ fn install_driver_blocking(app: &AppHandle) -> Result<DriverInstallResult, Drive
     .map_err(|error| {
         DriverInstallError::new(
             "stop-failed",
-            "AudioHub could not safely stop its service before restarting CoreAudio",
+            "NetworkAudio could not safely stop its service before restarting CoreAudio",
         )
         .with_detail(error.detail.unwrap_or(error.message))
     })?;
@@ -1267,7 +1267,7 @@ fn install_driver_blocking(app: &AppHandle) -> Result<DriverInstallResult, Drive
     super::service::start_mac_daemon_blocking_unlocked(&lifecycle_guard).map_err(|error| {
         DriverInstallError::new(
             "installed-unavailable",
-            "The driver installed, but AudioHub could not restart its service",
+            "The driver installed, but NetworkAudio could not restart its service",
         )
         .with_detail(error.detail.unwrap_or(error.message))
     })?;
@@ -1300,13 +1300,13 @@ fn install_driver_blocking(app: &AppHandle) -> Result<DriverInstallResult, Drive
     if !super::service::wait_for_daemon_exit(std::time::Duration::from_secs(8)) {
         return Err(DriverInstallError::new(
             "installed-unavailable",
-            "The driver installed, but the existing AudioHub service did not stop",
+            "The driver installed, but the existing NetworkAudio service did not stop",
         ));
     }
     super::ensure_daemon_blocking().map_err(|error| {
         DriverInstallError::new(
             "installed-unavailable",
-            "The driver installed, but AudioHub could not restart its service",
+            "The driver installed, but NetworkAudio could not restart its service",
         )
         .with_detail(error.detail.unwrap_or(error.message))
     })?;
@@ -1364,7 +1364,7 @@ fn verify_driver_ready() -> Result<(), DriverInstallError> {
     let cli = super::cli_binary().ok_or_else(|| {
         DriverInstallError::new(
             "installed-unavailable",
-            "The driver installed, but AudioHub cannot verify its service",
+            "The driver installed, but NetworkAudio cannot verify its service",
         )
     })?;
     let started = std::time::Instant::now();
@@ -1376,7 +1376,7 @@ fn verify_driver_ready() -> Result<(), DriverInstallError> {
         if remaining.is_zero() {
             return Err(DriverInstallError::new(
                 "installed-unavailable",
-                "The driver files installed, but AudioHub could not use them",
+                "The driver files installed, but NetworkAudio could not use them",
             )
             .with_detail(last));
         }

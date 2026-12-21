@@ -1,6 +1,6 @@
 #!/bin/zsh
 # Build the HAL driver and turn that exact signed bundle into the component pkg
-# embedded in AudioHub.app. The outer AudioHub.pkg installs only the App; this
+# embedded in NetworkAudio.app. The outer NetworkAudio.pkg installs only the App; this
 # nested package is used later by the explicit Settings > Mode driver action.
 set -euo pipefail
 

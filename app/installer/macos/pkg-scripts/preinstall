@@ -3,9 +3,9 @@
 # authorized daemon runtime and HAL driver are not part of this transaction.
 set -eu
 
-fail() { echo "AudioHub preinstall: $*" >&2; exit 1; }
+fail() { echo "NetworkAudio preinstall: $*" >&2; exit 1; }
 [ "${3:-/}" = / ] || fail 'Install on the running macOS system volume.'
-APP='/Applications/AudioHub.app'
+APP='/Applications/NetworkAudio.app'
 for path in /Applications "$APP" "$APP/Contents" "$APP/Contents/MacOS" \
     "$APP/Contents/Info.plist" "$APP/Contents/MacOS/audiohub-app" \
     "$APP/Contents/MacOS/audiohubd" "$APP/Contents/MacOS/audiohub"; do
@@ -14,7 +14,7 @@ done
 if [ -e "$APP" ]; then
     identifier=$(/usr/bin/plutil -extract CFBundleIdentifier raw -o - "$APP/Contents/Info.plist" 2>/dev/null) \
         || fail 'The existing application has no readable bundle identifier.'
-    [ "$identifier" = com.audiohub.app ] || fail 'The existing bundle is not AudioHub.'
+    [ "$identifier" = com.gambleguy.networkaudio ] || fail 'The existing bundle is not NetworkAudio.'
 fi
 
 installed_pids() {
@@ -30,7 +30,7 @@ signal_installed() {
         executable=$(/bin/ps -ww -p "$pid" -o comm= 2>/dev/null || true)
         case "$executable" in
             "$APP/Contents/MacOS/audiohub-app"|"$APP/Contents/MacOS/audiohubd"|"$APP/Contents/MacOS/audiohub")
-                echo "AudioHub preinstall: $1 pid $pid"
+                echo "NetworkAudio preinstall: $1 pid $pid"
                 /bin/kill "-$1" "$pid" 2>/dev/null || true
                 ;;
         esac
@@ -49,6 +49,6 @@ wait_for_exit() {
 signal_installed TERM
 if ! wait_for_exit 32; then
     signal_installed KILL
-    wait_for_exit 12 || fail 'An old AudioHub process is still running; no payload was replaced.'
+    wait_for_exit 12 || fail 'An old NetworkAudio process is still running; no payload was replaced.'
 fi
 exit 0

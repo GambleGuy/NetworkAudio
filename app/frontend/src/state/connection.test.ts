@@ -90,7 +90,7 @@ vi.mock('../ipc/endpoint', () => ({
         canonical: true,
         installed: true,
         registration: 'current',
-        target: '/Applications/AudioHub.app',
+        target: '/Applications/NetworkAudio.app',
         running: true,
       });
     }

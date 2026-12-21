@@ -1,7 +1,7 @@
-//! User-session lifecycle for the AudioHub daemon.
+//! User-session lifecycle for the NetworkAudio daemon.
 //!
 //! Windows keeps the daemon beside the App. macOS ships an immutable source
-//! copy inside AudioHub.app, then installs a machine-locally signed copy under
+//! copy inside NetworkAudio.app, then installs a machine-locally signed copy under
 //! `/Library/Application Support/AudioHub` after one explicit authorization.
 //! In both cases the daemon still runs as the interactive user and is spawned
 //! by the App: CoreAudio/WASAPI and macOS Local Network/TCC must not move into a
@@ -28,9 +28,9 @@ use super::{
 };
 
 #[cfg(target_os = "macos")]
-const MAC_LABEL: &str = "com.audiohub.app.autostart";
+const MAC_LABEL: &str = "com.gambleguy.networkaudio.autostart";
 #[cfg(target_os = "macos")]
-const MAC_APP: &str = "/Applications/AudioHub.app";
+const MAC_APP: &str = "/Applications/NetworkAudio.app";
 #[cfg(target_os = "macos")]
 const MAC_SERVICE_BASE: &str = "/Library/Application Support/AudioHub/service";
 #[cfg(target_os = "macos")]
@@ -83,7 +83,7 @@ fn open_mac_lifecycle_lock(path: &Path, nonblocking: bool) -> std::io::Result<Ma
     if !metadata.file_type().is_file() || metadata.uid() != unsafe { libc::geteuid() } {
         return Err(std::io::Error::new(
             std::io::ErrorKind::PermissionDenied,
-            "AudioHub lifecycle lock is not a regular file owned by this user",
+            "NetworkAudio lifecycle lock is not a regular file owned by this user",
         ));
     }
     if metadata.mode() & 0o077 != 0 {
@@ -106,9 +106,9 @@ fn open_mac_lifecycle_lock(path: &Path, nonblocking: bool) -> std::io::Result<Ma
 pub(crate) fn lock_mac_lifecycle() -> Result<MacLifecycleGuard, DaemonError> {
     open_mac_lifecycle_lock(&config_dir().join(MAC_USER_LIFECYCLE_LOCK), true).map_err(|error| {
         let message = if error.kind() == std::io::ErrorKind::WouldBlock {
-            "Another AudioHub service operation is still in progress"
+            "Another NetworkAudio service operation is still in progress"
         } else {
-            "AudioHub could not enter its service lifecycle transaction"
+            "NetworkAudio could not enter its service lifecycle transaction"
         };
         DaemonError::new("service-conflict", message).with_detail(error.to_string())
     })
@@ -179,12 +179,12 @@ pub(crate) fn enter_mac_ui_instance() -> Result<MacUiInstance, DaemonError> {
     }
     let pid = std::process::id();
     let started = mac_process_start(pid).ok_or_else(|| {
-        DaemonError::new("service-conflict", "Could not identify this AudioHub instance")
+        DaemonError::new("service-conflict", "Could not identify this NetworkAudio instance")
     })?;
     let path = mac_ui_process_marker_path(pid, started);
     let marker = MacUiProcessMarker {
         guard: open_mac_lifecycle_lock(&path, true).map_err(|error| {
-            DaemonError::new("service-conflict", "Could not identify this AudioHub UI process")
+            DaemonError::new("service-conflict", "Could not identify this NetworkAudio UI process")
                 .with_detail(error.to_string())
         })?,
         path,
@@ -195,13 +195,13 @@ pub(crate) fn enter_mac_ui_instance() -> Result<MacUiInstance, DaemonError> {
             return Ok(MacUiInstance::Secondary(marker));
         }
         Err(error) => {
-            return Err(DaemonError::new("service-conflict", "Could not establish the AudioHub UI owner")
+            return Err(DaemonError::new("service-conflict", "Could not establish the NetworkAudio UI owner")
                 .with_detail(error.to_string()));
         }
     };
     let mut pending = Vec::new();
     for pid in mac_all_pids().map_err(|error| {
-        DaemonError::new("service-conflict", "Could not inspect existing AudioHub instances")
+        DaemonError::new("service-conflict", "Could not inspect existing NetworkAudio instances")
             .with_detail(error.to_string())
     })? {
         if pid == std::process::id() || !mac_process_owned_by_current_user(pid) {
@@ -214,7 +214,7 @@ pub(crate) fn enter_mac_ui_instance() -> Result<MacUiInstance, DaemonError> {
             if !mac_pid_alive(pid) {
                 continue;
             }
-            return Err(DaemonError::new("service-conflict", "Could not identify an existing AudioHub instance"));
+            return Err(DaemonError::new("service-conflict", "Could not identify an existing NetworkAudio instance"));
         };
         pending.push(MacManagedOwner { endpoint: None, pid, image: expected.clone(), started });
     }
@@ -233,7 +233,7 @@ pub(crate) fn enter_mac_ui_instance() -> Result<MacUiInstance, DaemonError> {
             break;
         }
         if std::time::Instant::now() >= deadline {
-            return Err(DaemonError::new("service-conflict", "Another AudioHub instance has not finished launching"));
+            return Err(DaemonError::new("service-conflict", "Another NetworkAudio instance has not finished launching"));
         }
         // Only unmarked legacy processes remain. Advance AppKit's observable
         // launch state while retaining exclusive ownership of the new UI.
@@ -505,11 +505,11 @@ pub(crate) enum MacEndpointState {
     CurrentReady,
     /// The selected daemon process exists but its authenticated IPC is not ready.
     CurrentUnreachable,
-    /// A different, still-verified AudioHub version owns authenticated IPC.
+    /// A different, still-verified NetworkAudio version owns authenticated IPC.
     ManagedOldReady,
     /// A verified old process exists, but IPC cannot authenticate a shutdown.
     ManagedOldUnreachable,
-    /// PID/path/listener evidence does not describe a verified AudioHub daemon.
+    /// PID/path/listener evidence does not describe a verified NetworkAudio daemon.
     Foreign,
 }
 
@@ -693,13 +693,13 @@ fn install_mac_daemon(app: &AppHandle) -> Result<bool, DaemonError> {
     let current = expected_app_target().ok_or_else(|| {
         DaemonError::new(
             "install-failed",
-            "AudioHub is not running from a complete App bundle",
+            "NetworkAudio is not running from a complete App bundle",
         )
     })?;
     if !same_target(&current.display().to_string(), Path::new(MAC_APP)) {
         return Err(DaemonError::new(
             "install-failed",
-            "Install and open AudioHub using AudioHub.pkg before installing its service",
+            "Install and open NetworkAudio using NetworkAudio.pkg before installing its service",
         ));
     }
     if installed_daemon_binary().is_some() {
@@ -708,13 +708,13 @@ fn install_mac_daemon(app: &AppHandle) -> Result<bool, DaemonError> {
 
     let installer = current.join("Contents/Resources/installer/install-daemon.sh");
     let metadata = std::fs::symlink_metadata(&installer).map_err(|error| {
-        DaemonError::new("no-binary", "AudioHub is missing its service installer")
+        DaemonError::new("no-binary", "NetworkAudio is missing its service installer")
             .with_detail(error.to_string())
     })?;
     if !metadata.file_type().is_file() || metadata.file_type().is_symlink() {
         return Err(DaemonError::new(
             "no-binary",
-            "AudioHub service installer is unsafe or incomplete",
+            "NetworkAudio service installer is unsafe or incomplete",
         ));
     }
     if !is_lower_hex(MAC_DAEMON_INSTALLER_SHA256, 64)
@@ -722,7 +722,7 @@ fn install_mac_daemon(app: &AppHandle) -> Result<bool, DaemonError> {
     {
         return Err(DaemonError::new(
             "no-binary",
-            "AudioHub service installer does not match this App build",
+            "NetworkAudio service installer does not match this App build",
         ));
     }
     // The authorization dialog is a scheduling window: never let the elevated
@@ -732,7 +732,7 @@ fn install_mac_daemon(app: &AppHandle) -> Result<bool, DaemonError> {
     let command = mac_daemon_installer_command(&installer).ok_or_else(|| {
         DaemonError::new(
             "no-binary",
-            "AudioHub was built without a service installer digest",
+            "NetworkAudio was built without a service installer digest",
         )
     })?;
     super::driver_install::mac_run_admin_shell(app, &command).map_err(|error| {
@@ -742,7 +742,7 @@ fn install_mac_daemon(app: &AppHandle) -> Result<bool, DaemonError> {
             } else {
                 "install-failed"
             },
-            "Could not sign and install the AudioHub service",
+            "Could not sign and install the NetworkAudio service",
         )
         .with_detail(error.detail.unwrap_or(error.message))
     })?;
@@ -839,19 +839,19 @@ fn verified_mac_owner_from_endpoint(
 ) -> Result<MacManagedOwner, DaemonError> {
     if !mac_state_is_verified(inspection.state) {
         return Err(mac_service_conflict(
-            "Another process owns the AudioHub service endpoint",
-            "AudioHub refused to capture an unverified process",
+            "Another process owns the NetworkAudio service endpoint",
+            "NetworkAudio refused to capture an unverified process",
         ));
     }
     let image = inspection.image.clone().ok_or_else(|| {
         mac_service_conflict(
-            "Could not identify the AudioHub service",
+            "Could not identify the NetworkAudio service",
             "The endpoint PID has no executable image",
         )
     })?;
     let started = inspection.started.ok_or_else(|| {
         mac_service_conflict(
-            "Could not identify the AudioHub service",
+            "Could not identify the NetworkAudio service",
             "The endpoint PID has no stable process start time",
         )
     })?;
@@ -859,8 +859,8 @@ fn verified_mac_owner_from_endpoint(
         || !mac_process_owned_by_current_user(endpoint.pid)
     {
         return Err(mac_service_conflict(
-            "Another process owns the AudioHub service endpoint",
-            "The endpoint PID is not this user's verified managed AudioHub daemon",
+            "Another process owns the NetworkAudio service endpoint",
+            "The endpoint PID is not this user's verified managed NetworkAudio daemon",
         ));
     }
     Ok(MacManagedOwner {
@@ -911,7 +911,7 @@ where
             .ok_or_else(|| std::io::Error::other("macOS process count overflow"))?;
     }
     Err(std::io::Error::other(
-        "macOS process list kept growing while AudioHub inspected it",
+        "macOS process list kept growing while NetworkAudio inspected it",
     ))
 }
 
@@ -936,7 +936,7 @@ fn scanned_verified_mac_owners(
     let mut owners = Vec::new();
     let pids = mac_all_pids().map_err(|error| {
         mac_service_conflict(
-            "AudioHub could not inspect existing service processes",
+            "NetworkAudio could not inspect existing service processes",
             format!("Refused to start or restart while orphan detection was unavailable: {error}"),
         )
     })?;
@@ -977,16 +977,16 @@ fn signal_verified_mac_owner(owner: &MacManagedOwner, signal: i32) -> Result<(),
         || !mac_owner_still_running(owner)
     {
         return Err(mac_service_conflict(
-            "The AudioHub service identity changed before it could be stopped",
+            "The NetworkAudio service identity changed before it could be stopped",
             format!(
-                "AudioHub refused to signal pid {} because its verified path or start time changed",
+                "NetworkAudio refused to signal pid {} because its verified path or start time changed",
                 owner.pid
             ),
         ));
     }
     let pid = i32::try_from(owner.pid).map_err(|_| {
         mac_service_conflict(
-            "The AudioHub service identity is invalid",
+            "The NetworkAudio service identity is invalid",
             format!("Refused to signal out-of-range pid {}", owner.pid),
         )
     })?;
@@ -1000,7 +1000,7 @@ fn signal_verified_mac_owner(owner: &MacManagedOwner, signal: i32) -> Result<(),
         return Ok(());
     }
     Err(
-        DaemonError::new("stop-failed", "Could not stop the AudioHub service").with_detail(
+        DaemonError::new("stop-failed", "Could not stop the NetworkAudio service").with_detail(
             format!(
                 "signal {signal} to verified pid {} failed: {error}",
                 owner.pid
@@ -1078,7 +1078,7 @@ fn stop_verified_mac_owner(owner: &MacManagedOwner) -> Result<(), DaemonError> {
         detail.push_str("; ");
         detail.push_str(&diagnostics.join("; "));
     }
-    Err(DaemonError::new("stop-failed", "The AudioHub service did not stop").with_detail(detail))
+    Err(DaemonError::new("stop-failed", "The NetworkAudio service did not stop").with_detail(detail))
 }
 
 #[cfg(target_os = "macos")]
@@ -1110,8 +1110,8 @@ fn stop_mac_daemon_unlocked(_guard: &MacLifecycleGuard) -> Result<bool, DaemonEr
     let inspection = inspect_mac_endpoint(&endpoint);
     if inspection.state == MacEndpointState::Foreign {
         return Err(mac_service_conflict(
-            "Another process owns the AudioHub service endpoint",
-            "AudioHub refused to stop an unverified process",
+            "Another process owns the NetworkAudio service endpoint",
+            "NetworkAudio refused to stop an unverified process",
         ));
     }
     if inspection.state == MacEndpointState::Gone {
@@ -1137,7 +1137,7 @@ pub(crate) fn stop_mac_daemon_blocking() -> Result<(), DaemonError> {
                 std::thread::sleep(std::time::Duration::from_millis(100));
             }
             Err(error) => {
-                return Err(DaemonError::new("stop-failed", "Could not enter the AudioHub stop transaction")
+                return Err(DaemonError::new("stop-failed", "Could not enter the NetworkAudio stop transaction")
                     .with_detail(error.to_string()));
             }
         }
@@ -1186,7 +1186,7 @@ fn activate_mac_daemon_blocking_unlocked(
     installed_daemon_binary().ok_or_else(|| {
         DaemonError::new(
             "no-binary",
-            "No verified installed AudioHub service is available",
+            "No verified installed NetworkAudio service is available",
         )
         .with_detail("Use the App's Install action before starting the service")
     })?;
@@ -1199,7 +1199,7 @@ fn activate_mac_daemon_blocking_unlocked(
         }
         MacActivationPlan::Keep => {
             let endpoint = endpoint.ok_or_else(|| {
-                DaemonError::new("internal", "AudioHub lost its current service endpoint")
+                DaemonError::new("internal", "NetworkAudio lost its current service endpoint")
             })?;
             stop_scanned_verified_mac_owners(Some(endpoint.pid))?;
             return Ok(endpoint);
@@ -1208,11 +1208,11 @@ fn activate_mac_daemon_blocking_unlocked(
             let endpoint = endpoint.ok_or_else(|| {
                 DaemonError::new(
                     "internal",
-                    "AudioHub lost its service endpoint before restart",
+                    "NetworkAudio lost its service endpoint before restart",
                 )
             })?;
             let inspection = inspection.as_ref().ok_or_else(|| {
-                DaemonError::new("internal", "AudioHub lost its service inspection")
+                DaemonError::new("internal", "NetworkAudio lost its service inspection")
             })?;
             let owner = verified_mac_owner_from_endpoint(endpoint, inspection)?;
             stop_verified_mac_owner(&owner)?;
@@ -1220,8 +1220,8 @@ fn activate_mac_daemon_blocking_unlocked(
         }
         MacActivationPlan::Conflict => {
             return Err(mac_service_conflict(
-                "Another process owns the AudioHub service endpoint",
-                "AudioHub refused to stop or replace an unverified process",
+                "Another process owns the NetworkAudio service endpoint",
+                "NetworkAudio refused to stop or replace an unverified process",
             ));
         }
     }
@@ -1440,7 +1440,7 @@ fn set_autostart_once(want: bool) -> Result<(), DaemonError> {
     let cli = cli_binary().ok_or_else(|| {
         DaemonError::new(
             "no-binary",
-            "AudioHub is missing its internal service tools",
+            "NetworkAudio is missing its internal service tools",
         )
     })?;
     let mut cmd = Command::new(&cli);
@@ -1458,14 +1458,14 @@ fn set_autostart_once(want: bool) -> Result<(), DaemonError> {
         command_output_with_timeout(&mut cmd, std::time::Duration::from_secs(3)).map_err(|e| {
             DaemonError::new(
                 "install-failed",
-                "Could not register the AudioHub background service",
+                "Could not register the NetworkAudio background service",
             )
             .with_detail(e.to_string())
         })?;
     if !output.status.success() {
         return Err(DaemonError::new(
             "install-failed",
-            "Could not register the AudioHub background service",
+            "Could not register the NetworkAudio background service",
         )
         .with_detail(String::from_utf8_lossy(&output.stderr).into_owned()));
     }
@@ -1483,7 +1483,7 @@ fn set_autostart_via_daemon() -> Result<(), DaemonError> {
     if state.registration != "current" {
         return Err(DaemonError::new(
             "install-failed",
-            "AudioHub registered a background entry, but verification failed",
+            "NetworkAudio registered a background entry, but verification failed",
         )
         .with_detail(
             state
@@ -1509,12 +1509,12 @@ pub(crate) fn complete_install_blocking() -> Result<IpcEndpointJson, DaemonError
     }
     let record = std::fs::create_dir_all(config_dir())
         .map_err(|e| {
-            DaemonError::new("install-failed", "Could not record AudioHub service setup")
+            DaemonError::new("install-failed", "Could not record NetworkAudio service setup")
                 .with_detail(e.to_string())
         })
         .and_then(|_| {
             std::fs::write(config_dir().join(INSTALLED_MARKER), b"1\n").map_err(|e| {
-                DaemonError::new("install-failed", "Could not record AudioHub service setup")
+                DaemonError::new("install-failed", "Could not record NetworkAudio service setup")
                     .with_detail(e.to_string())
             })
         });
@@ -1565,7 +1565,7 @@ fn finish_package_bootstrap(
             super::shutdown_daemon_blocking();
         }
         return Err(
-            DaemonError::new("install-failed", "Could not record AudioHub service setup")
+            DaemonError::new("install-failed", "Could not record NetworkAudio service setup")
                 .with_detail(error.to_string()),
         );
     }
@@ -1605,7 +1605,7 @@ fn install_blocking(app: &AppHandle) -> Result<IpcEndpointJson, DaemonError> {
         // The privileged transaction completes before any live process is
         // touched, so cancelling authorization leaves working audio alone.
         // A changed runtime is then restarted only after binding its PID to a
-        // verified AudioHub image and authenticating over IPC; foreign owners
+        // verified NetworkAudio image and authenticating over IPC; foreign owners
         // are reported and are never signalled or killed.
         let runtime_changed = install_mac_daemon(app)?;
         if runtime_changed {
@@ -1684,7 +1684,7 @@ pub(crate) async fn restart_daemon_service() -> Result<IpcEndpointJson, DaemonEr
         if !wait_for_daemon_exit(std::time::Duration::from_secs(8)) {
             return Err(DaemonError::new(
                 "stop-failed",
-                "The AudioHub service did not stop, so it was not restarted",
+                "The NetworkAudio service did not stop, so it was not restarted",
             ));
         }
         ensure_daemon_blocking()
@@ -1701,12 +1701,12 @@ mod tests {
     fn app_bundle_shape_is_strict() {
         assert_eq!(
             app_bundle_of(Path::new(
-                "/Applications/AudioHub.app/Contents/MacOS/audiohub-app"
+                "/Applications/NetworkAudio.app/Contents/MacOS/audiohub-app"
             )),
-            Some(PathBuf::from("/Applications/AudioHub.app"))
+            Some(PathBuf::from("/Applications/NetworkAudio.app"))
         );
         assert_eq!(
-            app_bundle_of(Path::new("/tmp/AudioHub.app/audiohub-app")),
+            app_bundle_of(Path::new("/tmp/NetworkAudio.app/audiohub-app")),
             None
         );
     }
@@ -1726,7 +1726,7 @@ mod tests {
     #[test]
     fn a_present_invalid_registration_is_stale_even_with_the_expected_target() {
         let inspection = RegistrationInspection {
-            target: Some("/Applications/AudioHub.app".into()),
+            target: Some("/Applications/NetworkAudio.app".into()),
             current: false,
         };
         assert_eq!(registration_kind(Some(&inspection)), "stale");
@@ -1949,7 +1949,7 @@ mod tests {
     #[test]
     fn authorized_command_hashes_a_root_private_copy_before_parsing_it() {
         let installer =
-            Path::new("/Applications/AudioHub.app/Contents/Resources/installer/install-daemon.sh");
+            Path::new("/Applications/NetworkAudio.app/Contents/Resources/installer/install-daemon.sh");
         let command = mac_daemon_installer_command(installer).expect("compiled installer digest");
         assert!(command.contains("mktemp -d /private/tmp/audiohub-daemon-installer.XXXXXX"));
         assert!(command.contains("-m 0700"));
@@ -1965,11 +1965,11 @@ mod tests {
     #[cfg(target_os = "macos")]
     #[test]
     fn the_app_rejects_a_matching_mac_path_with_a_broken_launch_contract() {
-        let expected = Path::new("/Applications/AudioHub.app");
+        let expected = Path::new("/Applications/NetworkAudio.app");
         let valid = format!(
             r#"<plist version="1.0"><dict>
 <key>Label</key><string>{MAC_LABEL}</string>
-<key>ProgramArguments</key><array><string>/usr/bin/open</string><string>-g</string><string>-n</string><string>/Applications/AudioHub.app</string><string>--args</string><string>--background</string></array>
+<key>ProgramArguments</key><array><string>/usr/bin/open</string><string>-g</string><string>-n</string><string>/Applications/NetworkAudio.app</string><string>--args</string><string>--background</string></array>
 <key>RunAtLoad</key><true/>
 <key>ProcessType</key><string>Interactive</string>
 </dict></plist>"#
@@ -1980,7 +1980,7 @@ mod tests {
 
         let broken = valid.replace("<true/>", "<false/>");
         let stale = inspect_mac_registration(&broken, Some(expected));
-        assert_eq!(stale.target.as_deref(), Some("/Applications/AudioHub.app"));
+        assert_eq!(stale.target.as_deref(), Some("/Applications/NetworkAudio.app"));
         assert!(
             !stale.current,
             "RunAtLoad=false 仍被误报为 current：{stale:?}"

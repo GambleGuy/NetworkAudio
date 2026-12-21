@@ -1,5 +1,5 @@
 <#
-AudioHub's waitable quiet-uninstall entry.
+NetworkAudio's waitable quiet-uninstall entry.
 
 NSIS's ordinary uninstall.exe starts a temporary copy and lets its original
 process exit immediately. Windows management tools therefore observe success
@@ -25,7 +25,7 @@ try {
     $Identity = [Security.Principal.WindowsIdentity]::GetCurrent()
     $Principal = [Security.Principal.WindowsPrincipal]::new($Identity)
     if (-not $Principal.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)) {
-        throw 'AudioHub quiet uninstall requires an elevated administrator process'
+        throw 'NetworkAudio quiet uninstall requires an elevated administrator process'
     }
 
     # Read the 64-bit machine view explicitly. GetFolderPath('ProgramFiles')
@@ -51,13 +51,13 @@ try {
         if (-not $ProgramFiles64) { throw 'Windows 64-bit Program Files path is unavailable' }
 
         $CanonicalInstallDir = [IO.Path]::GetFullPath($InstallDir.Trim().Trim('"')).TrimEnd('\')
-        $ExpectedInstallDir = [IO.Path]::GetFullPath((Join-Path $ProgramFiles64 'AudioHub')).TrimEnd('\')
+        $ExpectedInstallDir = [IO.Path]::GetFullPath((Join-Path $ProgramFiles64 'NetworkAudio')).TrimEnd('\')
         if (-not [String]::Equals(
             $CanonicalInstallDir,
             $ExpectedInstallDir,
             [StringComparison]::OrdinalIgnoreCase
         )) {
-            throw "AudioHub is not installed at its canonical Program Files path: $ExpectedInstallDir"
+            throw "NetworkAudio is not installed at its canonical Program Files path: $ExpectedInstallDir"
         }
 
         # Reject a redirected parent or payload before launching anything with
@@ -66,16 +66,16 @@ try {
         # executable between this test and CreateProcess.
         $Cursor = [IO.DirectoryInfo]$CanonicalInstallDir
         while ($Cursor) {
-            if (-not $Cursor.Exists) { throw "AudioHub install path is missing: $($Cursor.FullName)" }
+            if (-not $Cursor.Exists) { throw "NetworkAudio install path is missing: $($Cursor.FullName)" }
             if ($Cursor.Attributes -band [IO.FileAttributes]::ReparsePoint) {
-                throw "AudioHub install path traverses a reparse point: $($Cursor.FullName)"
+                throw "NetworkAudio install path traverses a reparse point: $($Cursor.FullName)"
             }
             $Cursor = $Cursor.Parent
         }
 
-        $UninstallKeyPath = 'SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\AudioHub'
+        $UninstallKeyPath = 'SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\NetworkAudio'
         $Product = $Machine.OpenSubKey($UninstallKeyPath)
-        if (-not $Product) { throw 'AudioHub uninstall registration is missing' }
+        if (-not $Product) { throw 'NetworkAudio uninstall registration is missing' }
         try {
             $RegisteredName = [string]$Product.GetValue('DisplayName', '')
             $RegisteredLocation = [string]$Product.GetValue('InstallLocation', '')
@@ -85,21 +85,21 @@ try {
         $RegisteredLocation = [IO.Path]::GetFullPath(
             $RegisteredLocation.Trim().Trim('"')
         ).TrimEnd('\')
-        if ($RegisteredName -ne 'AudioHub' -or -not [String]::Equals(
+        if ($RegisteredName -ne 'NetworkAudio' -or -not [String]::Equals(
             $RegisteredLocation,
             $CanonicalInstallDir,
             [StringComparison]::OrdinalIgnoreCase
         )) {
-            throw 'AudioHub uninstall registration does not match the protected product directory'
+            throw 'NetworkAudio uninstall registration does not match the protected product directory'
         }
 
         $Uninstaller = Join-Path $CanonicalInstallDir 'uninstall.exe'
         if (-not (Test-Path -LiteralPath $Uninstaller -PathType Leaf)) {
-            throw "AudioHub uninstaller is missing: $Uninstaller"
+            throw "NetworkAudio uninstaller is missing: $Uninstaller"
         }
         if ((Get-Item -LiteralPath $Uninstaller -Force).Attributes -band
             [IO.FileAttributes]::ReparsePoint) {
-            throw 'AudioHub uninstaller must not be a reparse point'
+            throw 'NetworkAudio uninstaller must not be a reparse point'
         }
 
         # `_?=` must be the final, deliberately unquoted raw NSIS argument even
@@ -111,7 +111,7 @@ try {
         $Start.UseShellExecute = $false
         $Start.CreateNoWindow = $true
         $Process = [Diagnostics.Process]::Start($Start)
-        if (-not $Process) { throw 'Could not start the waitable AudioHub uninstaller' }
+        if (-not $Process) { throw 'Could not start the waitable NetworkAudio uninstaller' }
         $Process.WaitForExit()
         $ExitCode = $Process.ExitCode
 
@@ -125,11 +125,11 @@ try {
             $RemainingProduct = $Machine.OpenSubKey($UninstallKeyPath)
             if ($RemainingProduct) {
                 $RemainingProduct.Dispose()
-                throw 'AudioHub still has an uninstall registration after a reported success'
+                throw 'NetworkAudio still has an uninstall registration after a reported success'
             }
             foreach ($Name in @('audiohub-app.exe', 'audiohubd.exe', 'audiohub.exe')) {
                 if (Test-Path -LiteralPath (Join-Path $CanonicalInstallDir $Name)) {
-                    throw "AudioHub program file remains after a reported success: $Name"
+                    throw "NetworkAudio program file remains after a reported success: $Name"
                 }
             }
 
@@ -141,7 +141,7 @@ try {
                     $_.PSIsContainer -or $_.FullName -notin $AllowedFiles
                 })
             if ($Unexpected.Count -ne 0) {
-                throw 'Unexpected files remain in the AudioHub program directory after uninstall'
+                throw 'Unexpected files remain in the NetworkAudio program directory after uninstall'
             }
 
             # Release our own directory handle before removing the install root.

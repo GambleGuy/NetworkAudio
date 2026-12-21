@@ -5,21 +5,21 @@ on run
 	set chineseUI to localeID starts with "zh"
 
 	if chineseUI then
-		set dialogTitle to "卸载 AudioHub"
-		set dialogText to "将移除 AudioHub App、后台服务、登录启动项与虚拟音频驱动。系统音频会短暂中断。\n\n设置、设备配对、身份数据与日志会保留。"
+		set dialogTitle to "卸载 NetworkAudio"
+		set dialogText to "将移除 NetworkAudio App、后台服务、登录启动项与虚拟音频驱动。系统音频会短暂中断。\n\n设置、设备配对、身份数据与日志会保留。"
 		set cancelText to "取消"
-		set uninstallText to "卸载 AudioHub"
-		set successText to "AudioHub 已卸载。用户配置和配对数据仍保留。"
-		set cancelledText to "系统鉴权已取消，未卸载 AudioHub。"
+		set uninstallText to "卸载 NetworkAudio"
+		set successText to "NetworkAudio 已卸载。用户配置和配对数据仍保留。"
+		set cancelledText to "系统鉴权已取消，未卸载 NetworkAudio。"
 		set failurePrefix to "无法完成卸载："
 	else
-		set dialogTitle to "Uninstall AudioHub"
-		set dialogText to "This removes the AudioHub app, background service, login item, and virtual audio driver. System audio is briefly interrupted.\n\nSettings, pairing, identity, and logs are kept."
+		set dialogTitle to "Uninstall NetworkAudio"
+		set dialogText to "This removes the NetworkAudio app, background service, login item, and virtual audio driver. System audio is briefly interrupted.\n\nSettings, pairing, identity, and logs are kept."
 		set cancelText to "Cancel"
-		set uninstallText to "Uninstall AudioHub"
-		set successText to "AudioHub was uninstalled. Your settings and pairing data were kept."
-		set cancelledText to "System authorization was cancelled. AudioHub was not uninstalled."
-		set failurePrefix to "AudioHub could not be uninstalled:"
+		set uninstallText to "Uninstall NetworkAudio"
+		set successText to "NetworkAudio was uninstalled. Your settings and pairing data were kept."
+		set cancelledText to "System authorization was cancelled. NetworkAudio was not uninstalled."
+		set failurePrefix to "NetworkAudio could not be uninstalled:"
 	end if
 
 	try
@@ -29,8 +29,8 @@ on run
 	end try
 
 	set rootCommand to "set -eu
-APP='/Applications/AudioHub.app'
-CURRENT_LABEL='com.audiohub.app.autostart'
+APP='/Applications/NetworkAudio.app'
+CURRENT_LABEL='com.gambleguy.networkaudio.autostart'
 RETIRED_LABEL='com.audiohub.daemon'
 RETIRED_SYSTEM_PLIST='/Library/LaunchDaemons/com.audiohub.daemon.plist'
 DRIVER='/Library/Audio/Plug-Ins/HAL/AudioHubDriver.driver'
@@ -48,7 +48,7 @@ path_exists() {
   [ -e \"$1\" ] || [ -L \"$1\" ]
 }
 lifecycle_fail() {
-  echo \"AudioHub lifecycle lock error: $*\" >&2
+  echo \"NetworkAudio lifecycle lock error: $*\" >&2
   exit 35
 }
 lifecycle_lock_is_safe() {
@@ -78,7 +78,7 @@ acquire_lifecycle_lock() {
   exec 9<> \"$LIFECYCLE_LOCK\" || lifecycle_fail 'could not open the lock'
   lock_fd_object_id=$(/usr/bin/stat -f '%i' /dev/fd/9 2>/dev/null || true)
   [ \"$lock_fd_object_id\" = \"$lock_object_id\" ] || lifecycle_fail 'the lock changed while opening it'
-  /usr/bin/lockf -s -t 0 9 || lifecycle_fail 'another AudioHub install or uninstall operation is already running'
+  /usr/bin/lockf -s -t 0 9 || lifecycle_fail 'another NetworkAudio install or uninstall operation is already running'
   lifecycle_lock_is_safe \"$LIFECYCLE_LOCK\" || lifecycle_fail 'the lock changed after it was acquired'
   [ \"$(/usr/bin/stat -f '%i' \"$LIFECYCLE_LOCK\" 2>/dev/null || true)\" = \"$lock_object_id\" ] || lifecycle_fail 'the lock changed after it was acquired'
 }
@@ -91,11 +91,11 @@ acquire_lifecycle_lock
 # A symlink is damaged product state, not a successful uninstall candidate:
 # unlinking only it could leave a live target behind while reporting success.
 if [ -L \"$APP\" ]; then
-  echo 'Refusing to uninstall a symlink at /Applications/AudioHub.app' >&2
+  echo 'Refusing to uninstall a symlink at /Applications/NetworkAudio.app' >&2
   exit 30
 elif [ -e \"$APP\" ]; then
   APP_ID=$(/usr/bin/plutil -extract CFBundleIdentifier raw -o - \"$APP/Contents/Info.plist\" 2>/dev/null || true)
-  [ \"$APP_ID\" = 'com.audiohub.app' ] || { echo 'Refusing to remove an unrecognized /Applications/AudioHub.app' >&2; exit 30; }
+  [ \"$APP_ID\" = 'com.gambleguy.networkaudio' ] || { echo 'Refusing to remove an unrecognized /Applications/NetworkAudio.app' >&2; exit 30; }
 fi
 if [ -L \"$DRIVER\" ]; then
   echo 'Refusing to uninstall a symlink at AudioHubDriver.driver' >&2
@@ -134,22 +134,22 @@ directory_chain_is_real() {
 
 check_root_product_dir() {
   path=\"$1\"
-  directory_chain_is_real \"$path\" || { echo \"AudioHub machine directory has an unsafe path: $path\" >&2; return 1; }
-  [ -d \"$path\" ] && [ ! -L \"$path\" ] || { echo \"Unsafe AudioHub machine directory: $path\" >&2; return 1; }
-  [ \"$(/usr/bin/stat -f '%u' \"$path\" 2>/dev/null || true)\" = 0 ] || { echo \"AudioHub machine directory is not owned by root: $path\" >&2; return 1; }
+  directory_chain_is_real \"$path\" || { echo \"NetworkAudio machine directory has an unsafe path: $path\" >&2; return 1; }
+  [ -d \"$path\" ] && [ ! -L \"$path\" ] || { echo \"Unsafe NetworkAudio machine directory: $path\" >&2; return 1; }
+  [ \"$(/usr/bin/stat -f '%u' \"$path\" 2>/dev/null || true)\" = 0 ] || { echo \"NetworkAudio machine directory is not owned by root: $path\" >&2; return 1; }
   mode=$(/usr/bin/stat -f '%Lp' \"$path\" 2>/dev/null || true)
-  case \"$mode\" in ''|*[!0-7]*) echo \"AudioHub machine directory has an invalid mode: $path\" >&2; return 1;; esac
-  [ $((0$mode & 022)) -eq 0 ] || { echo \"AudioHub machine directory is writable by another user: $path\" >&2; return 1; }
+  case \"$mode\" in ''|*[!0-7]*) echo \"NetworkAudio machine directory has an invalid mode: $path\" >&2; return 1;; esac
+  [ $((0$mode & 022)) -eq 0 ] || { echo \"NetworkAudio machine directory is writable by another user: $path\" >&2; return 1; }
 }
 
 check_private_signing_file() {
   path=\"$1\"
-  [ -f \"$path\" ] && [ ! -L \"$path\" ] || { echo \"Unsafe AudioHub signing file: $path\" >&2; return 1; }
-  [ \"$(/usr/bin/stat -f '%u' \"$path\" 2>/dev/null || true)\" = 0 ] || { echo \"AudioHub signing file is not owned by root:wheel: $path\" >&2; return 1; }
-  [ \"$(/usr/bin/stat -f '%g' \"$path\" 2>/dev/null || true)\" = 0 ] || { echo \"AudioHub signing file is not owned by root:wheel: $path\" >&2; return 1; }
+  [ -f \"$path\" ] && [ ! -L \"$path\" ] || { echo \"Unsafe NetworkAudio signing file: $path\" >&2; return 1; }
+  [ \"$(/usr/bin/stat -f '%u' \"$path\" 2>/dev/null || true)\" = 0 ] || { echo \"NetworkAudio signing file is not owned by root:wheel: $path\" >&2; return 1; }
+  [ \"$(/usr/bin/stat -f '%g' \"$path\" 2>/dev/null || true)\" = 0 ] || { echo \"NetworkAudio signing file is not owned by root:wheel: $path\" >&2; return 1; }
   mode=$(/usr/bin/stat -f '%Lp' \"$path\" 2>/dev/null || true)
-  case \"$mode\" in ''|*[!0-7]*) echo \"AudioHub signing file has an invalid mode: $path\" >&2; return 1;; esac
-  [ $((0$mode)) -eq $((0600)) ] || { echo \"AudioHub signing file is not private: $path\" >&2; return 1; }
+  case \"$mode\" in ''|*[!0-7]*) echo \"NetworkAudio signing file has an invalid mode: $path\" >&2; return 1;; esac
+  [ $((0$mode)) -eq $((0600)) ] || { echo \"NetworkAudio signing file is not private: $path\" >&2; return 1; }
 }
 
 # Validate the complete machine tree before bootout, process signalling, or
@@ -208,10 +208,10 @@ remove_user_lifecycle() {
   /usr/bin/sudo -H -u \"$USER_NAME\" /bin/rm -f \"$CURRENT_AGENT\" \"$RETIRED_AGENT\" \"$CONFIG_DIR/service-installed-v1\" \"$CONFIG_DIR/ipc.json\" 2>/dev/null || true
   for lifecycle_path in \"$CURRENT_AGENT\" \"$RETIRED_AGENT\" \"$CONFIG_DIR/service-installed-v1\" \"$CONFIG_DIR/ipc.json\"; do
     if [ -e \"$lifecycle_path\" ] || [ -L \"$lifecycle_path\" ]; then
-      safe_root_unlink \"$lifecycle_path\" || { echo \"Could not safely remove AudioHub lifecycle state: $lifecycle_path\" >&2; return 1; }
+      safe_root_unlink \"$lifecycle_path\" || { echo \"Could not safely remove NetworkAudio lifecycle state: $lifecycle_path\" >&2; return 1; }
     fi
     if [ -e \"$lifecycle_path\" ] || [ -L \"$lifecycle_path\" ]; then
-      echo \"AudioHub lifecycle state is still present: $lifecycle_path\" >&2
+      echo \"NetworkAudio lifecycle state is still present: $lifecycle_path\" >&2
       return 1
     fi
   done
@@ -226,7 +226,7 @@ user_lifecycle_is_visible() {
 
 # /Search covers the configured local and network directory-service nodes. UIDs
 # below 500 and underscore-prefixed/root-style records are macOS system users.
-USER_LIST=$(/usr/bin/dscl /Search -list /Users UniqueID 2>/dev/null) || { echo 'Could not enumerate AudioHub user accounts' >&2; exit 20; }
+USER_LIST=$(/usr/bin/dscl /Search -list /Users UniqueID 2>/dev/null) || { echo 'Could not enumerate NetworkAudio user accounts' >&2; exit 20; }
 USER_UIDS=$(printf '%s\n' \"$USER_LIST\" | /usr/bin/awk 'NF >= 2 { uid=$NF; if (uid ~ /^[0-9]+$/ && uid >= 500) print uid }' | /usr/bin/sort -nu)
 cleanup_failed=0
 for USER_UID in $USER_UIDS; do
@@ -247,7 +247,7 @@ for USER_UID in $USER_UIDS; do
   if trusted_user_home; then
     remove_user_lifecycle || cleanup_failed=1
   elif user_lifecycle_is_visible; then
-    echo 'Could not validate an AudioHub user home; lifecycle state was not removed' >&2
+    echo 'Could not validate an NetworkAudio user home; lifecycle state was not removed' >&2
     cleanup_failed=1
   fi
 done
@@ -312,20 +312,20 @@ while [ \"$attempt\" -lt 20 ] && [ -n \"$(product_pids)\" ]; do
   /bin/sleep 0.25
   attempt=$((attempt + 1))
 done
-[ -z \"$(product_pids)\" ] || { echo 'Could not stop every AudioHub product process' >&2; exit 26; }
+[ -z \"$(product_pids)\" ] || { echo 'Could not stop every NetworkAudio product process' >&2; exit 26; }
 
-[ \"$cleanup_failed\" -eq 0 ] || { echo 'Could not remove AudioHub lifecycle state for every trusted user' >&2; exit 24; }
+[ \"$cleanup_failed\" -eq 0 ] || { echo 'Could not remove NetworkAudio lifecycle state for every trusted user' >&2; exit 24; }
 
 # Retired builds briefly used a system LaunchDaemon. It is not installed by the
 # current product, but leaving it behind would leave a headless daemon running.
 if /bin/launchctl print \"system/$RETIRED_LABEL\" >/dev/null 2>&1; then
-  /bin/launchctl bootout \"system/$RETIRED_LABEL\" 2>/dev/null || { echo 'Could not unload the retired AudioHub system daemon' >&2; exit 27; }
-  ! /bin/launchctl print \"system/$RETIRED_LABEL\" >/dev/null 2>&1 || { echo 'The retired AudioHub system daemon is still loaded' >&2; exit 27; }
+  /bin/launchctl bootout \"system/$RETIRED_LABEL\" 2>/dev/null || { echo 'Could not unload the retired NetworkAudio system daemon' >&2; exit 27; }
+  ! /bin/launchctl print \"system/$RETIRED_LABEL\" >/dev/null 2>&1 || { echo 'The retired NetworkAudio system daemon is still loaded' >&2; exit 27; }
 fi
 /bin/rm -f \"$RETIRED_SYSTEM_PLIST\"
 
 # The virtual device has no useful standalone lifecycle: it relies on the
-# AudioHub service. A standard uninstall therefore removes it as one product
+# NetworkAudio service. A standard uninstall therefore removes it as one product
 # instead of leaving a dead audio device in System Settings.
 DRIVER_REMOVED=0
 if path_exists \"$DRIVER\"; then
@@ -345,7 +345,7 @@ if [ \"$DRIVER_REMOVED\" -eq 1 ]; then
   }
   audiohub_helper_pids() {
     # read assigns all remaining fields to image, preserving the spaces and
-    # parentheses in the AudioHub-specific process name.
+    # parentheses in the NetworkAudio-specific process name.
     /bin/ps -axo pid=,comm= 2>/dev/null | while read -r pid image; do
       case \"$pid\" in ''|*[!0-9]*) continue;; esac
       if is_audiohub_hal_helper_image \"$image\"; then
@@ -407,7 +407,7 @@ fi
 # User configuration lives under each home directory and remains out of scope.
 if path_exists \"$PRODUCT_SUPPORT\"; then
   # Repeat the preflight immediately before recursive removal. The shared lock
-  # excludes AudioHub operations; a privileged out-of-band replacement fails
+  # excludes NetworkAudio operations; a privileged out-of-band replacement fails
   # closed instead of being followed.
   check_root_product_dir \"$PRODUCT_SUPPORT\" || exit 33
 
@@ -436,13 +436,13 @@ if path_exists \"$PRODUCT_SUPPORT\"; then
 fi
 
 if [ -e \"$APP\" ]; then
-  [ ! -L \"$APP\" ] || { echo 'AudioHub.app became a symlink during uninstall' >&2; exit 30; }
+  [ ! -L \"$APP\" ] || { echo 'NetworkAudio.app became a symlink during uninstall' >&2; exit 30; }
   # Re-check immediately before the recursive removal as a defense in depth.
   APP_ID=$(/usr/bin/plutil -extract CFBundleIdentifier raw -o - \"$APP/Contents/Info.plist\" 2>/dev/null || true)
-  [ \"$APP_ID\" = 'com.audiohub.app' ] || { echo 'Refusing to remove an unrecognized /Applications/AudioHub.app' >&2; exit 30; }
+  [ \"$APP_ID\" = 'com.gambleguy.networkaudio' ] || { echo 'Refusing to remove an unrecognized /Applications/NetworkAudio.app' >&2; exit 30; }
   /bin/rm -rf \"$APP\"
 fi
-/usr/sbin/pkgutil --forget com.audiohub.app.pkg >/dev/null 2>&1 || true
+/usr/sbin/pkgutil --forget com.gambleguy.networkaudio.pkg >/dev/null 2>&1 || true
 /usr/sbin/pkgutil --forget com.audiohub.driver.pkg >/dev/null 2>&1 || true
 "
 

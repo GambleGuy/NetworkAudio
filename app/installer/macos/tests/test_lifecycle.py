@@ -76,7 +76,7 @@ class LifecycleStaticTests(unittest.TestCase):
         subprocess.run(["/bin/sh", "-n"], input=self.root_shell, text=True, check=True)
         with tempfile.TemporaryDirectory(prefix="audiohub-osa-") as tmp:
             subprocess.run(
-                ["/usr/bin/osacompile", "-o", str(Path(tmp) / "Uninstall AudioHub.app"), str(UNINSTALLER)],
+                ["/usr/bin/osacompile", "-o", str(Path(tmp) / "Uninstall NetworkAudio.app"), str(UNINSTALLER)],
                 check=True,
                 stdout=subprocess.PIPE,
                 stderr=subprocess.PIPE,
@@ -86,20 +86,20 @@ class LifecycleStaticTests(unittest.TestCase):
     def test_dmg_builder_stages_pkg_and_double_clickable_uninstaller(self) -> None:
         dmg = self.dmg_builder
         expand = dmg.index('pkgutil --expand-full "$PKG"')
-        stage = dmg.index('"$PKG" "$STAGE/Install AudioHub.pkg"')
+        stage = dmg.index('"$PKG" "$STAGE/Install NetworkAudio.pkg"')
         self.assertLess(expand, stage)
         self.assertNotIn("PKG_PREINSTALL", dmg)
         self.assertNotIn("PKG_POSTINSTALL", dmg)
         self.assertNotIn("app-scripts", dmg)
         self.assertIn('verify-macos-app-pkg.sh', dmg)
-        self.assertIn("installer must contain only AudioHub.app", dmg)
+        self.assertIn("installer must contain only NetworkAudio.app", dmg)
         self.assertIn('ditto --norsrc --noextattr --noacl --noqtn', dmg)
-        self.assertIn('"$PKG" "$STAGE/Install AudioHub.pkg"', dmg)
-        self.assertIn('UNINSTALLER="$STAGE/Uninstall AudioHub.app"', dmg)
+        self.assertIn('"$PKG" "$STAGE/Install NetworkAudio.pkg"', dmg)
+        self.assertIn('UNINSTALLER="$STAGE/Uninstall NetworkAudio.app"', dmg)
         self.assertIn('osacompile -o "$UNINSTALLER" "$SOURCE"', dmg)
-        self.assertIn('[[ -d "$MOUNT/Uninstall AudioHub.app" ]]', dmg)
-        self.assertIn('[[ -s "$MOUNT/Install AudioHub.pkg" ]]', dmg)
-        self.assertIn('pkgutil --payload-files "$MOUNT/Install AudioHub.pkg"', dmg)
+        self.assertIn('[[ -d "$MOUNT/Uninstall NetworkAudio.app" ]]', dmg)
+        self.assertIn('[[ -s "$MOUNT/Install NetworkAudio.pkg" ]]', dmg)
+        self.assertIn('pkgutil --payload-files "$MOUNT/Install NetworkAudio.pkg"', dmg)
         self.assertGreaterEqual(dmg.count('._*|*/._*'), 2)
 
     def test_macos_build_lock_and_artifact_publication_are_atomic(self) -> None:
@@ -109,7 +109,7 @@ class LifecycleStaticTests(unittest.TestCase):
             self.assertIn('AUDIOHUB_MACOS_BUILD_LOCK_PATH', source)
 
         for source, suffix in ((self.pkg_builder, "pkg"), (self.dmg_builder, "dmg")):
-            self.assertIn(f'mktemp -d "$OUT_DIR/.AudioHub-{suffix}-build.XXXXXX"', source)
+            self.assertIn(f'mktemp -d "$OUT_DIR/.NetworkAudio-{suffix}-build.XXXXXX"', source)
             self.assertIn('/bin/mv -f "$CANDIDATE" "$FINAL"', source)
             self.assertNotIn('/bin/rm -f "$FINAL"', source)
 
@@ -130,7 +130,7 @@ class LifecycleStaticTests(unittest.TestCase):
         self.assertIn('--component-plist "$COMPONENTS"', source)
         self.assertIn('--norsrc --noextattr --noacl --noqtn', source)
         self.assertIn('case "$payload" in', source)
-        self.assertIn('.|./AudioHub.app|./AudioHub.app/*)', source)
+        self.assertIn('.|./NetworkAudio.app|./NetworkAudio.app/*)', source)
         self.assertIn('._*|*/._*', source)
         self.assertIn('pkgutil --expand-full "$CANDIDATE"', source)
         self.assertIn('verify-macos-app-pkg.sh', source)
@@ -139,13 +139,13 @@ class LifecycleStaticTests(unittest.TestCase):
         with APP_COMPONENTS.open("rb") as stream:
             components = plistlib.load(stream)
         self.assertEqual(len(components), 1)
-        self.assertEqual(components[0]["RootRelativeBundlePath"], "AudioHub.app")
+        self.assertEqual(components[0]["RootRelativeBundlePath"], "NetworkAudio.app")
         self.assertIs(components[0]["BundleIsRelocatable"], False)
         self.assertIs(components[0]["BundleHasStrictIdentifier"], True)
 
     def test_package_verifier_rejects_additional_or_modified_lifecycle_hooks(self) -> None:
         with tempfile.TemporaryDirectory(prefix="audiohub-pkg-check-") as tmp:
-            component = Path(tmp) / "AudioHubApp.pkg"
+            component = Path(tmp) / "NetworkAudioApp.pkg"
             scripts = component / "Scripts"
             scripts.mkdir(parents=True)
             hook = scripts / "preinstall"
@@ -165,7 +165,7 @@ class LifecycleStaticTests(unittest.TestCase):
             self.assertNotEqual(verify(), 0)
             hook.write_bytes(original)
             (component / "PackageInfo").write_text(
-                '<pkg-info relocatable="false"><relocate><bundle id="com.audiohub.app"/></relocate>'
+                '<pkg-info relocatable="false"><relocate><bundle id="com.gambleguy.networkaudio"/></relocate>'
                 '<scripts><preinstall file="./preinstall"/></scripts></pkg-info>'
             )
             self.assertNotEqual(verify(), 0)
@@ -179,7 +179,7 @@ class LifecycleStaticTests(unittest.TestCase):
 
     def test_daemon_installer_is_fixed_argument_free_and_never_resigns_the_app(self) -> None:
         source = self.daemon_installer
-        self.assertIn("APP='/Applications/AudioHub.app'", source)
+        self.assertIn("APP='/Applications/NetworkAudio.app'", source)
         self.assertIn("SOURCE=\"$APP/Contents/MacOS/audiohubd\"", source)
         self.assertIn("BASE='/Library/Application Support/AudioHub/service'", source)
         self.assertIn("SIGNING='/Library/Application Support/AudioHub/signing'", source)
@@ -296,12 +296,12 @@ class LifecycleStaticTests(unittest.TestCase):
         self.assertIn("directory_chain_is_real", self.root_shell)
         self.assertIn("[ ! -L \"$current\" ]", self.root_shell)
         self.assertIn("[ \"$home_owner\" = \"$USER_UID\" ]", self.root_shell)
-        self.assertIn("com.audiohub.app.autostart", self.root_shell)
+        self.assertIn("com.gambleguy.networkaudio.autostart", self.root_shell)
         self.assertIn("com.audiohub.daemon", self.root_shell)
         self.assertIn("service-installed-v1", self.root_shell)
         self.assertIn("ipc.json", self.root_shell)
         self.assertIn("APP_ID", self.root_shell)
-        self.assertIn("com.audiohub.app", self.root_shell)
+        self.assertIn("com.gambleguy.networkaudio", self.root_shell)
         self.assertIn("DRIVER_ID", self.root_shell)
         self.assertIn("com.audiohub.driver", self.root_shell)
         self.assertIn("PRODUCT_SUPPORT='/Library/Application Support/AudioHub'", self.root_shell)
@@ -349,7 +349,7 @@ class LifecycleStaticTests(unittest.TestCase):
         driver_remove = self.root_shell.index('/bin/rm -rf "$DRIVER"')
         coreaudio_reload = self.root_shell.index("launchctl kickstart -kp system/com.apple.audio.coreaudiod")
         app_remove = self.root_shell.index('/bin/rm -rf "$APP"')
-        app_forget = self.root_shell.index("pkgutil --forget com.audiohub.app.pkg")
+        app_forget = self.root_shell.index("pkgutil --forget com.gambleguy.networkaudio.pkg")
         driver_forget = self.root_shell.index("pkgutil --forget com.audiohub.driver.pkg")
         self.assertLess(driver_remove, coreaudio_reload)
         self.assertLess(coreaudio_reload, app_remove)
@@ -447,7 +447,7 @@ class LifecycleFixtureTests(unittest.TestCase):
         stub = tmp / "stub"
         stub.mkdir()
         fixture_root = tmp / "root"
-        app = fixture_root / "Applications/AudioHub.app"
+        app = fixture_root / "Applications/NetworkAudio.app"
         source = app / "Contents/MacOS/audiohubd"
         source.parent.mkdir(parents=True)
         (app / "Contents/Info.plist").write_text("fixture\n", encoding="utf-8")
@@ -458,7 +458,7 @@ class LifecycleFixtureTests(unittest.TestCase):
         run_dir = fixture_root / "var/run"
         run_dir.mkdir(parents=True)
         lifecycle_lock = run_dir / "com.audiohub.lifecycle.lock"
-        system_root = application_support / "AudioHub"
+        system_root = application_support / "NetworkAudio"
         base = system_root / "service"
         versions = base / "versions"
         signing = system_root / "signing"
@@ -561,7 +561,7 @@ class LifecycleFixtureTests(unittest.TestCase):
               exec /usr/bin/plutil "$@"
             fi
             [ "$1:$2" = "-extract:CFBundleIdentifier" ] || exit 2
-            echo com.audiohub.app
+            echo com.gambleguy.networkaudio
             """,
         )
         write_executable(
@@ -843,7 +843,7 @@ class LifecycleFixtureTests(unittest.TestCase):
 
         script = DAEMON_INSTALLER.read_text(encoding="utf-8")
         script = script.replace(
-            "APP='/Applications/AudioHub.app'", f"APP={shlex.quote(str(app))}"
+            "APP='/Applications/NetworkAudio.app'", f"APP={shlex.quote(str(app))}"
         )
         script = script.replace(
             "BASE='/Library/Application Support/AudioHub/service'",
@@ -1009,7 +1009,7 @@ class LifecycleFixtureTests(unittest.TestCase):
                 ["/bin/sh"], input=script, text=True, env=env, capture_output=True, timeout=30
             )
             self.assertNotEqual(result.returncode, 0)
-            self.assertIn("could not self-sign the AudioHub daemon", result.stderr)
+            self.assertIn("could not self-sign the NetworkAudio daemon", result.stderr)
             self.assertFalse((paths["final"] / "audiohubd").exists())
             self.assertFalse(paths["current"].exists())
             self.assertFalse(any(paths["base"].glob(".install.*")))
@@ -1224,7 +1224,7 @@ class LifecycleFixtureTests(unittest.TestCase):
                 ["/bin/sh"], input=script, text=True, env=env, capture_output=True
             )
             self.assertNotEqual(result.returncode, 0)
-            self.assertIn("another AudioHub install or uninstall", result.stderr)
+            self.assertIn("another NetworkAudio install or uninstall", result.stderr)
             self.assertTrue(paths["lifecycle_lock"].is_file())
             self.assertEqual(paths["lifecycle_lock"].stat().st_mode & 0o777, 0o600)
             self.assertFalse(paths["system_root"].exists())
@@ -1235,7 +1235,7 @@ class LifecycleFixtureTests(unittest.TestCase):
     def _make_uninstall_fixture(
         self,
         tmp: Path,
-        app_id: str = "com.audiohub.app",
+        app_id: str = "com.gambleguy.networkaudio",
         driver_id: str = "com.audiohub.driver",
         include_untrusted: bool = False,
         include_offline_home: bool = False,
@@ -1250,10 +1250,10 @@ class LifecycleFixtureTests(unittest.TestCase):
         run_dir = fixture_root / "var/run"
         run_dir.mkdir(parents=True)
         lifecycle_lock = run_dir / "com.audiohub.lifecycle.lock"
-        app = fixture_root / "Applications/AudioHub.app"
+        app = fixture_root / "Applications/NetworkAudio.app"
         driver = fixture_root / "Library/Audio/Plug-Ins/HAL/AudioHubDriver.driver"
         retired_system = fixture_root / "Library/LaunchDaemons/com.audiohub.daemon.plist"
-        system_root = fixture_root / "Library/Application Support/AudioHub"
+        system_root = fixture_root / "Library/Application Support/NetworkAudio"
         service = system_root / "service"
         signing = system_root / "signing"
         installed_service = service / "current/audiohubd"
@@ -1281,9 +1281,9 @@ class LifecycleFixtureTests(unittest.TestCase):
         for name in ("alice", "netuser", "escape"):
             home = homes[name]
             (home / "Library/LaunchAgents").mkdir(parents=True)
-            config = home / "Library/Application Support/AudioHub"
+            config = home / "Library/Application Support/NetworkAudio"
             (config / "logs").mkdir(parents=True)
-            for label in ("com.audiohub.app.autostart.plist", "com.audiohub.daemon.plist"):
+            for label in ("com.gambleguy.networkaudio.autostart.plist", "com.audiohub.daemon.plist"):
                 (home / "Library/LaunchAgents" / label).write_text("agent\n", encoding="utf-8")
             for lifecycle in ("service-installed-v1", "ipc.json"):
                 (config / lifecycle).write_text("lifecycle\n", encoding="utf-8")
@@ -1392,7 +1392,7 @@ class LifecycleFixtureTests(unittest.TestCase):
               shift
               for target in "$@"; do
                 case "$target" in
-                  "$FIXTURE_ROOT/Applications/AudioHub.app"|\
+                  "$FIXTURE_ROOT/Applications/NetworkAudio.app"|\
                   "$FIXTURE_ROOT/Library/Audio/Plug-Ins/HAL/AudioHubDriver.driver"|\
                   "$FIXTURE_SYSTEM_ROOT/service"|"$FIXTURE_SYSTEM_ROOT/signing")
                     /bin/rm -rf "$target" ;;
@@ -1443,7 +1443,7 @@ class LifecycleFixtureTests(unittest.TestCase):
         write_executable(stub_dir / "killall", '[ "$FIXTURE_FAIL_COREAUDIO" = "1" ] && exit 1\nexit 0\n')
 
         shell = extract_applescript_string(UNINSTALLER.read_text(encoding="utf-8"), "rootCommand")
-        shell = shell.replace("APP='/Applications/AudioHub.app'", f"APP={shlex.quote(str(app))}")
+        shell = shell.replace("APP='/Applications/NetworkAudio.app'", f"APP={shlex.quote(str(app))}")
         shell = shell.replace(
             "DRIVER='/Library/Audio/Plug-Ins/HAL/AudioHubDriver.driver'",
             f"DRIVER={shlex.quote(str(driver))}",
@@ -1539,8 +1539,8 @@ class LifecycleFixtureTests(unittest.TestCase):
             for key in ("alice", "netuser"):
                 home = paths[key]
                 agents = home / "Library/LaunchAgents"
-                config = home / "Library/Application Support/AudioHub"
-                self.assertFalse(os.path.lexists(agents / "com.audiohub.app.autostart.plist"))
+                config = home / "Library/Application Support/NetworkAudio"
+                self.assertFalse(os.path.lexists(agents / "com.gambleguy.networkaudio.autostart.plist"))
                 self.assertFalse(os.path.lexists(agents / "com.audiohub.daemon.plist"))
                 self.assertFalse(os.path.lexists(config / "service-installed-v1"))
                 self.assertFalse(os.path.lexists(config / "ipc.json"))
@@ -1556,7 +1556,7 @@ class LifecycleFixtureTests(unittest.TestCase):
 
             actions = paths["actions"].read_text(encoding="utf-8")
             for uid in range(501, 503):
-                for label in ("com.audiohub.app.autostart", "com.audiohub.daemon"):
+                for label in ("com.gambleguy.networkaudio.autostart", "com.audiohub.daemon"):
                     self.assertIn(f"bootout gui/{uid}/{label}", actions)
             self.assertNotIn("gui/0/", actions)
             self.assertNotIn("gui/499/", actions)
@@ -1580,11 +1580,11 @@ class LifecycleFixtureTests(unittest.TestCase):
             shell, env, paths = self._make_uninstall_fixture(Path(raw_tmp), include_untrusted=True)
             result = subprocess.run(["/bin/sh"], input=shell, text=True, env=env, capture_output=True)
             self.assertEqual(result.returncode, 24, result.stderr)
-            self.assertIn("Could not validate an AudioHub user home", result.stderr)
+            self.assertIn("Could not validate an NetworkAudio user home", result.stderr)
 
             # A symlink home, traversal spelling, and UID-owner mismatch all point
             # at this fixture. None may turn into privileged deletion there.
-            escape_config = paths["escape"] / "Library/Application Support/AudioHub"
+            escape_config = paths["escape"] / "Library/Application Support/NetworkAudio"
             self.assertTrue((escape_config / "service-installed-v1").is_file())
             self.assertTrue((escape_config / "ipc.json").is_file())
             self.assertTrue((paths["escape"] / "Library/LaunchAgents/com.audiohub.daemon.plist").is_file())
@@ -1606,8 +1606,8 @@ class LifecycleFixtureTests(unittest.TestCase):
             self.assertFalse(paths["driver"].exists())
             self.assertFalse(paths["retired_system"].exists())
             actions = paths["actions"].read_text(encoding="utf-8")
-            self.assertIn("bootout gui/506/com.audiohub.app.autostart", actions)
-            self.assertNotIn("Could not validate an AudioHub user home", result.stderr)
+            self.assertIn("bootout gui/506/com.gambleguy.networkaudio.autostart", actions)
+            self.assertNotIn("Could not validate an NetworkAudio user home", result.stderr)
 
     def test_retired_system_job_bootout_is_verified_before_payload_removal(self) -> None:
         with tempfile.TemporaryDirectory(prefix="audiohub-retired-absent-", dir="/private/tmp") as raw_tmp:
@@ -1630,7 +1630,7 @@ class LifecycleFixtureTests(unittest.TestCase):
                 ["/bin/sh"], input=shell, text=True, env=env, capture_output=True, timeout=60
             )
             self.assertEqual(result.returncode, 27, result.stderr)
-            self.assertIn("Could not unload the retired AudioHub system daemon", result.stderr)
+            self.assertIn("Could not unload the retired NetworkAudio system daemon", result.stderr)
             self.assertTrue(paths["retired_job_state"].is_file())
             self.assertTrue(paths["retired_system"].is_file())
             self.assertTrue(paths["app"].exists())
@@ -1641,7 +1641,7 @@ class LifecycleFixtureTests(unittest.TestCase):
     def test_uninstaller_preflights_app_and_driver_identity_before_cleanup(self) -> None:
         for app_id, driver_id, expected_code in (
             ("example.not-audiohub", "com.audiohub.driver", 30),
-            ("com.audiohub.app", "example.not-audiohub", 31),
+            ("com.gambleguy.networkaudio", "example.not-audiohub", 31),
         ):
             with self.subTest(app_id=app_id, driver_id=driver_id):
                 with tempfile.TemporaryDirectory(prefix="audiohub-identity-", dir="/private/tmp") as raw_tmp:
@@ -1654,7 +1654,7 @@ class LifecycleFixtureTests(unittest.TestCase):
                     self.assertTrue(paths["driver"].exists())
                     self.assertTrue(paths["service"].exists())
                     self.assertTrue(paths["signing"].exists())
-                    marker = paths["alice"] / "Library/Application Support/AudioHub/service-installed-v1"
+                    marker = paths["alice"] / "Library/Application Support/NetworkAudio/service-installed-v1"
                     self.assertTrue(marker.is_file())
                     self.assertFalse(paths["actions"].exists())
 
@@ -1669,12 +1669,12 @@ class LifecycleFixtureTests(unittest.TestCase):
                 ["/bin/sh"], input=shell, text=True, env=env, capture_output=True
             )
             self.assertEqual(result.returncode, 35, result.stderr)
-            self.assertIn("another AudioHub install or uninstall", result.stderr)
+            self.assertIn("another NetworkAudio install or uninstall", result.stderr)
             self.assertTrue(paths["app"].exists())
             self.assertTrue(paths["driver"].exists())
             self.assertTrue(paths["service"].exists())
             self.assertTrue(paths["signing"].exists())
-            marker = paths["alice"] / "Library/Application Support/AudioHub/service-installed-v1"
+            marker = paths["alice"] / "Library/Application Support/NetworkAudio/service-installed-v1"
             self.assertTrue(marker.is_file())
             self.assertFalse(paths["actions"].exists())
 
@@ -1694,7 +1694,7 @@ class LifecycleFixtureTests(unittest.TestCase):
             self.assertTrue(outside_service.exists())
             self.assertTrue(paths["app"].exists())
             self.assertTrue(paths["driver"].exists())
-            marker = paths["alice"] / "Library/Application Support/AudioHub/service-installed-v1"
+            marker = paths["alice"] / "Library/Application Support/NetworkAudio/service-installed-v1"
             self.assertTrue(marker.is_file())
             self.assertFalse(paths["actions"].exists())
 
@@ -1712,7 +1712,7 @@ class LifecycleFixtureTests(unittest.TestCase):
             self.assertTrue(paths["app"].exists())
             self.assertTrue(paths["driver"].exists())
             self.assertTrue(paths["service"].exists())
-            marker = paths["alice"] / "Library/Application Support/AudioHub/service-installed-v1"
+            marker = paths["alice"] / "Library/Application Support/NetworkAudio/service-installed-v1"
             self.assertTrue(marker.is_file())
             self.assertFalse(paths["actions"].exists())
 
@@ -1728,7 +1728,7 @@ class LifecycleFixtureTests(unittest.TestCase):
             self.assertTrue(paths["service"].exists())
             self.assertTrue(paths["signing"].exists())
             actions = paths["actions"].read_text(encoding="utf-8")
-            self.assertNotIn("pkgutil --forget com.audiohub.app.pkg", actions)
+            self.assertNotIn("pkgutil --forget com.gambleguy.networkaudio.pkg", actions)
             self.assertNotIn("pkgutil --forget com.audiohub.driver.pkg", actions)
 
     def test_uninstaller_keeps_app_and_driver_when_product_survives_sigkill(self) -> None:
@@ -1740,13 +1740,13 @@ class LifecycleFixtureTests(unittest.TestCase):
                 ["/bin/sh"], input=shell, text=True, env=env, capture_output=True, timeout=60
             )
             self.assertEqual(result.returncode, 26, result.stderr)
-            self.assertIn("Could not stop every AudioHub product process", result.stderr)
+            self.assertIn("Could not stop every NetworkAudio product process", result.stderr)
             self.assertTrue(paths["app"].exists())
             self.assertTrue(paths["driver"].exists())
             self.assertTrue(paths["service"].exists())
             self.assertTrue(paths["signing"].exists())
             actions = paths["actions"].read_text(encoding="utf-8")
-            self.assertNotIn("pkgutil --forget com.audiohub.app.pkg", actions)
+            self.assertNotIn("pkgutil --forget com.gambleguy.networkaudio.pkg", actions)
             self.assertNotIn("pkgutil --forget com.audiohub.driver.pkg", actions)
 
 

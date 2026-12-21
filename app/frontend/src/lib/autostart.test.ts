@@ -74,12 +74,12 @@ describe('autostartView', () => {
     const v = autostartView({
       autostart: true,
       autostart_supported: false,
-      autostart_target: '/old/AudioHub.app',
+      autostart_target: '/old/NetworkAudio.app',
       autostart_reason: 'not a bundle',
     });
     expect(v.on).toBe(true);
     expect(v.supported).toBe(false);
-    expect(v.target).toBe('/old/AudioHub.app');
+    expect(v.target).toBe('/old/NetworkAudio.app');
     expect(v.reason).toBe('not a bundle');
     expect(v.enabled).toBe(true);
     expect(v.note).toBe('orphaned');

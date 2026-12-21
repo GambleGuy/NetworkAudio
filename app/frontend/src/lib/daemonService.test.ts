@@ -8,7 +8,7 @@ function status(patch: Partial<DaemonServiceStatus> = {}): DaemonServiceStatus {
     canonical: true,
     installed: true,
     registration: 'current',
-    target: '/Applications/AudioHub.app',
+    target: '/Applications/NetworkAudio.app',
     running: true,
     ...patch,
   };

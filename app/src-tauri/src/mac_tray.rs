@@ -457,7 +457,7 @@ pub fn build(app: &AppHandle) -> tauri::Result<()> {
     let mut builder = TrayIconBuilder::new()
         .with_id(TRAY_ID)
         .with_menu(Box::new(menu.clone()))
-        .with_tooltip("AudioHub")
+        .with_tooltip("NetworkAudio")
         // macOS template image: AppKit keeps only the alpha channel and
         // recolours it for the current menu bar appearance. See icon.rs on why
         // this is the right answer for the menu bar and the wrong one for the

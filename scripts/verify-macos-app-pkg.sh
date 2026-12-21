@@ -10,7 +10,7 @@ import sys
 import xml.etree.ElementTree as ET
 
 root, expected = map(pathlib.Path, sys.argv[1:])
-component = root / "AudioHubApp.pkg"
+component = root / "NetworkAudioApp.pkg"
 scripts = component / "Scripts"
 if sorted(root.rglob("Scripts")) != [scripts]:
     raise SystemExit("The App package must contain exactly one preinstall script directory")

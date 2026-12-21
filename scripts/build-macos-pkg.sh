@@ -1,13 +1,13 @@
 #!/bin/zsh
 # Assemble the one user-facing macOS installer. Its only installed payload is
-# /Applications/AudioHub.app. The App owns the later, explicit authorization
+# /Applications/NetworkAudio.app. The App owns the later, explicit authorization
 # transaction that installs and machine-locally signs its daemon; the driver is
 # a separate opt-in Settings action too.
 set -euo pipefail
 
 ROOT="$(cd "${0:a:h}/.." && pwd)"
 TAURI="$ROOT/app/src-tauri"
-APP="${1:-$TAURI/target/release/bundle/macos/AudioHub.app}"
+APP="${1:-$TAURI/target/release/bundle/macos/NetworkAudio.app}"
 OUT_DIR="$TAURI/target/release/bundle/pkg"
 # One source of truth for the version: the same file .github/workflows/build.yml
 # reads with jq to derive the tag and the release name. A literal here is a
@@ -29,7 +29,7 @@ die() { print -u2 -- "[audiohub] ERROR: $*"; exit 1; }
 
 # Standalone package builds participate in build-app.sh's repository-wide
 # lock. When called by build-app.sh, fd 8 is inherited and points at the same
-# already-locked inode; otherwise acquire it here before reading AudioHub.app.
+# already-locked inode; otherwise acquire it here before reading NetworkAudio.app.
 GIT_COMMON_DIR="$(git -C "$ROOT" rev-parse --path-format=absolute --git-common-dir 2>/dev/null || true)"
 [[ -n "$GIT_COMMON_DIR" && -d "$GIT_COMMON_DIR" ]] \
   || die "could not locate Git metadata for the macOS build lock"
@@ -48,7 +48,7 @@ else
   # running" on a fresh VM where nothing else was running at all.
   if [[ -x /usr/bin/lockf ]]; then
     /usr/bin/lockf -s -t 0 8 \
-      || die "another macOS AudioHub build is already running"
+      || die "another macOS NetworkAudio build is already running"
     export AUDIOHUB_MACOS_BUILD_LOCK_PATH="$BUILD_LOCK"
   else
     print -ru2 -- "[audiohub] WARNING: /usr/bin/lockf is missing on this host; \
@@ -58,21 +58,21 @@ fi
 
 [[ -d "$APP" ]] || { print -u2 -- "missing app bundle: $APP"; exit 1; }
 [[ -s "$APP/Contents/Resources/installer/AudioHubDriver.pkg" ]] \
-  || { print -u2 -- "AudioHub.app does not contain its driver package"; exit 1; }
+  || { print -u2 -- "NetworkAudio.app does not contain its driver package"; exit 1; }
 [[ -x "$APP/Contents/Resources/installer/install-daemon.sh" ]] \
-  || { print -u2 -- "AudioHub.app does not contain its daemon installer"; exit 1; }
+  || { print -u2 -- "NetworkAudio.app does not contain its daemon installer"; exit 1; }
 PLIST="$APP/Contents/Info.plist"
-[[ "$(/usr/bin/plutil -extract CFBundleIdentifier raw -o - "$PLIST" 2>/dev/null || true)" == com.audiohub.app ]] \
+[[ "$(/usr/bin/plutil -extract CFBundleIdentifier raw -o - "$PLIST" 2>/dev/null || true)" == com.gambleguy.networkaudio ]] \
   || { print -u2 -- "refusing an app with an unexpected bundle identifier"; exit 1; }
 APP_EXE="$(/usr/bin/plutil -extract CFBundleExecutable raw -o - "$PLIST" 2>/dev/null || true)"
 for executable in "$APP/Contents/MacOS/$APP_EXE" "$APP/Contents/MacOS/audiohubd" "$APP/Contents/MacOS/audiohub"; do
-  [[ -x "$executable" ]] || { print -u2 -- "AudioHub.app is missing executable payload: $executable"; exit 1; }
+  [[ -x "$executable" ]] || { print -u2 -- "NetworkAudio.app is missing executable payload: $executable"; exit 1; }
 done
 /usr/bin/codesign --verify --deep --strict "$APP" \
-  || { print -u2 -- "AudioHub.app failed code-signature verification"; exit 1; }
+  || { print -u2 -- "NetworkAudio.app failed code-signature verification"; exit 1; }
 /usr/sbin/pkgutil --payload-files "$APP/Contents/Resources/installer/AudioHubDriver.pkg" \
   | /usr/bin/grep -q 'AudioHubDriver.driver/Contents/MacOS/AudioHubDriver' \
-  || { print -u2 -- "embedded AudioHub driver package failed payload verification"; exit 1; }
+  || { print -u2 -- "embedded NetworkAudio driver package failed payload verification"; exit 1; }
 
 if [[ "${AUDIOHUB_RELEASE:-0}" == 1 && "${AUDIOHUB_INSTALLER_IDENTITY:-}" != Developer\ ID\ Installer:* ]]; then
   print -u2 -- "release build requires AUDIOHUB_INSTALLER_IDENTITY='Developer ID Installer: …'"
@@ -83,13 +83,13 @@ mkdir -p "$OUT_DIR"
 # Keep the candidate and all of its verification state on the destination
 # filesystem. Only the final rename publishes it, so a failure, notarisation
 # rejection, or Ctrl-C cannot truncate the previous known-good package.
-WORK="$(/usr/bin/mktemp -d "$OUT_DIR/.AudioHub-pkg-build.XXXXXX")"
+WORK="$(/usr/bin/mktemp -d "$OUT_DIR/.NetworkAudio-pkg-build.XXXXXX")"
 cleanup() { /bin/rm -rf "$WORK"; }
 trap cleanup EXIT
 trap 'exit 130' INT
 trap 'exit 143' TERM
 
-APP_PKG="$WORK/AudioHubApp.pkg"
+APP_PKG="$WORK/NetworkAudioApp.pkg"
 DIST="$WORK/Distribution.xml"
 PAYLOAD_ROOT="$WORK/root"
 COMPONENTS="$ROOT/app/installer/macos/app-components.plist"
@@ -106,8 +106,8 @@ COMPONENTS="$ROOT/app/installer/macos/app-components.plist"
 # filename, and the only thing telling them apart is the signature itself. If
 # signing identities ever land, restore the distinction here — by directory or
 # by suffix — before the first signed artifact is produced.
-FINAL="$OUT_DIR/AudioHub-${VERSION}.pkg"
-rm -f "$OUT_DIR/AudioHub-${VERSION}-dev.pkg"
+FINAL="$OUT_DIR/NetworkAudio-${VERSION}.pkg"
+rm -f "$OUT_DIR/NetworkAudio-${VERSION}-dev.pkg"
 [[ ! -L "$FINAL" && ( ! -e "$FINAL" || -f "$FINAL" ) ]] \
   || { print -u2 -- "refusing a non-regular final package path: $FINAL"; exit 1; }
 CANDIDATE="$WORK/${FINAL:t}"
@@ -118,22 +118,22 @@ CANDIDATE="$WORK/${FINAL:t}"
 # AppleDouble payload files. They are not part of the signed product and make
 # the otherwise App-only BOM noisy, so stage only ordinary filesystem data.
 /usr/bin/ditto --norsrc --noextattr --noacl --noqtn \
-  "$APP" "$PAYLOAD_ROOT/AudioHub.app"
+  "$APP" "$PAYLOAD_ROOT/NetworkAudio.app"
 # The package becomes root-owned at install time. A private build umask must
 # not make its public application payload unreadable to the installing user.
 /usr/bin/find "$PAYLOAD_ROOT" -type d -exec /bin/chmod 0755 {} +
 /usr/bin/find "$PAYLOAD_ROOT" -type f -perm -100 -exec /bin/chmod 0755 {} +
 /usr/bin/find "$PAYLOAD_ROOT" -type f ! -perm -100 -exec /bin/chmod 0644 {} +
-/usr/bin/cmp -s "$APP/Contents/MacOS/audiohubd" "$PAYLOAD_ROOT/AudioHub.app/Contents/MacOS/audiohubd" \
+/usr/bin/cmp -s "$APP/Contents/MacOS/audiohubd" "$PAYLOAD_ROOT/NetworkAudio.app/Contents/MacOS/audiohubd" \
   || { print -u2 -- "staged daemon differs from the signed App"; exit 1; }
-/usr/bin/codesign --verify --deep --strict "$PAYLOAD_ROOT/AudioHub.app" \
+/usr/bin/codesign --verify --deep --strict "$PAYLOAD_ROOT/NetworkAudio.app" \
   || { print -u2 -- "staged App signature differs after permission normalization"; exit 1; }
 
 app_args=(
   --root "$PAYLOAD_ROOT"
   --install-location /Applications
   --ownership recommended
-  --identifier com.audiohub.app.pkg
+  --identifier com.gambleguy.networkaudio.pkg
   --version "$VERSION"
   --component-plist "$COMPONENTS"
   --scripts "$WORK/scripts"
@@ -147,7 +147,7 @@ if [[ -n "${AUDIOHUB_INSTALLER_IDENTITY:-}" ]]; then
 fi
 pkgbuild "${app_args[@]}" "$APP_PKG"
 
-# The HAL package stays nested in AudioHub.app. Installing this outer package
+# The HAL package stays nested in NetworkAudio.app. Installing this outer package
 # must not silently create system audio devices; Settings > Mode owns that
 # explicit operation.
 productbuild --synthesize --package "$APP_PKG" "$DIST"
@@ -164,25 +164,25 @@ productbuild "${product_args[@]}" "$CANDIDATE"
 [[ -s "$CANDIDATE" ]] || { print -u2 -- "package candidate was not produced: $CANDIDATE"; exit 1; }
 PAYLOAD_LIST="$WORK/payload-files"
 /usr/sbin/pkgutil --payload-files "$CANDIDATE" > "$PAYLOAD_LIST"
-/usr/bin/grep -q 'AudioHub.app/Contents/MacOS/audiohubd' "$PAYLOAD_LIST" \
+/usr/bin/grep -q 'NetworkAudio.app/Contents/MacOS/audiohubd' "$PAYLOAD_LIST" \
   || { print -u2 -- "final package is missing the bundled daemon"; exit 1; }
 while IFS= read -r payload; do
   case "$payload" in
     ._*|*/._*) print -u2 -- "final package contains AppleDouble metadata: $payload"; exit 1 ;;
   esac
   case "$payload" in
-    .|./AudioHub.app|./AudioHub.app/*) ;;
-    *) print -u2 -- "final package contains a payload outside AudioHub.app: $payload"; exit 1 ;;
+    .|./NetworkAudio.app|./NetworkAudio.app/*) ;;
+    *) print -u2 -- "final package contains a payload outside NetworkAudio.app: $payload"; exit 1 ;;
   esac
 done < "$PAYLOAD_LIST"
 
 EXPANDED="$WORK/expanded"
 /usr/sbin/pkgutil --expand-full "$CANDIDATE" "$EXPANDED"
 /bin/zsh "$ROOT/scripts/verify-macos-app-pkg.sh" "$EXPANDED"
-EXPANDED_APP="$EXPANDED/AudioHubApp.pkg/Payload/AudioHub.app"
-[[ -d "$EXPANDED_APP" ]] || { print -u2 -- "expanded package has no AudioHub.app"; exit 1; }
+EXPANDED_APP="$EXPANDED/NetworkAudioApp.pkg/Payload/NetworkAudio.app"
+[[ -d "$EXPANDED_APP" ]] || { print -u2 -- "expanded package has no NetworkAudio.app"; exit 1; }
 /usr/bin/codesign --verify --deep --strict "$EXPANDED_APP" \
-  || { print -u2 -- "packaged AudioHub.app failed code-signature verification"; exit 1; }
+  || { print -u2 -- "packaged NetworkAudio.app failed code-signature verification"; exit 1; }
 if [[ -n "${AUDIOHUB_INSTALLER_IDENTITY:-}" ]]; then
   pkgutil --check-signature "$CANDIDATE"
 else

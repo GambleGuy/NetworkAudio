@@ -1,4 +1,4 @@
-//! Validation of AudioHub's per-user Windows Scheduled Task contract.
+//! Validation of NetworkAudio's per-user Windows Scheduled Task contract.
 //!
 //! `schtasks /Query /XML` is machine state, not a trustworthy echo of what we
 //! once wrote. A task with the right command but a different principal,
@@ -13,7 +13,7 @@ use quick_xml::Reader;
 pub struct WindowsTaskInspection {
     /// The sole Exec/Command, even when another contract field is stale.
     pub target: Option<String>,
-    /// Every security and lifecycle field matches AudioHub's fixed contract.
+    /// Every security and lifecycle field matches NetworkAudio's fixed contract.
     pub current: bool,
 }
 
@@ -172,7 +172,7 @@ fn normalized_windows_path(path: &str) -> String {
 
 /// Return the sole executable target from an exported scheduled task.
 ///
-/// This intentionally does not validate AudioHub's registration contract. It
+/// This intentionally does not validate NetworkAudio's registration contract. It
 /// is used when the running binary cannot provide an expected installed app,
 /// but the UI still needs to report what an existing task will launch.
 pub fn windows_task_target(xml: &str) -> Option<String> {
@@ -180,7 +180,7 @@ pub fn windows_task_target(xml: &str) -> Option<String> {
     (parsed.commands.len() == 1).then(|| parsed.commands[0].clone())
 }
 
-/// Validate an exported task against the complete AudioHub startup contract.
+/// Validate an exported task against the complete NetworkAudio startup contract.
 pub fn inspect_windows_task_xml(
     xml: &str,
     expected_app: &Path,
@@ -222,7 +222,7 @@ mod tests {
 <Triggers><LogonTrigger><Enabled>true</Enabled><UserId>S-1-5-21-42</UserId></LogonTrigger></Triggers>
 <Principals><Principal id="Author"><UserId>S-1-5-21-42</UserId><LogonType>InteractiveToken</LogonType><RunLevel>LeastPrivilege</RunLevel></Principal></Principals>
 <Settings><Enabled>true</Enabled></Settings>
-<Actions Context="Author"><Exec><Command>C:\Program Files\AudioHub\audiohub-app.exe</Command><Arguments>--background</Arguments></Exec></Actions>
+<Actions Context="Author"><Exec><Command>C:\Program Files\NetworkAudio\audiohub-app.exe</Command><Arguments>--background</Arguments></Exec></Actions>
 </Task>"#
             .into()
     }
@@ -231,13 +231,13 @@ mod tests {
     fn complete_contract_is_current() {
         let result = inspect_windows_task_xml(
             &valid(),
-            Path::new(r"C:\Program Files\AudioHub\audiohub-app.exe"),
+            Path::new(r"C:\Program Files\NetworkAudio\audiohub-app.exe"),
             "S-1-5-21-42",
         );
         assert!(result.current);
         assert_eq!(
             result.target.as_deref(),
-            Some(r"C:\Program Files\AudioHub\audiohub-app.exe")
+            Some(r"C:\Program Files\NetworkAudio\audiohub-app.exe")
         );
     }
 
@@ -256,7 +256,7 @@ mod tests {
             assert!(
                 !inspect_windows_task_xml(
                     &changed,
-                    Path::new(r"C:\Program Files\AudioHub\audiohub-app.exe"),
+                    Path::new(r"C:\Program Files\NetworkAudio\audiohub-app.exe"),
                     "S-1-5-21-42",
                 )
                 .current
@@ -271,7 +271,7 @@ mod tests {
             .replace("<RunLevel>LeastPrivilege</RunLevel>", "");
         let result = inspect_windows_task_xml(
             &exported,
-            Path::new(r"C:\Program Files\AudioHub\audiohub-app.exe"),
+            Path::new(r"C:\Program Files\NetworkAudio\audiohub-app.exe"),
             "S-1-5-21-42",
         );
         assert!(result.current);
@@ -281,7 +281,7 @@ mod tests {
     fn target_is_reported_without_an_expected_install_location() {
         assert_eq!(
             windows_task_target(&valid()).as_deref(),
-            Some(r"C:\Program Files\AudioHub\audiohub-app.exe")
+            Some(r"C:\Program Files\NetworkAudio\audiohub-app.exe")
         );
         assert_eq!(
             windows_task_target(&valid().replace(

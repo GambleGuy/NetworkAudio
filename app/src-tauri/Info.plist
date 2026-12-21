@@ -1,12 +1,12 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <!--
-  Merged into AudioHub.app/Contents/Info.plist by tauri-cli (it picks up
+  Merged into NetworkAudio.app/Contents/Info.plist by tauri-cli (it picks up
   src-tauri/Info.plist and hands it to the bundler, whose own keys it overrides).
 
   These usage strings must live in the APP's plist, not the daemon's: TCC
   attributes a request to the *responsible process*, and the daemon is spawned
-  as a child of AudioHub.app, so a microphone session opened by that daemon is
+  as a child of NetworkAudio.app, so a microphone session opened by that daemon is
   refused outright unless NSMicrophoneUsageDescription is present here.
 
   English is the base fallback. macOS replaces these values from the bundled
@@ -15,7 +15,7 @@
 <plist version="1.0">
 <dict>
   <key>NSMicrophoneUsageDescription</key>
-  <string>AudioHub needs microphone access to share this Mac's microphone with a paired device. It records only while you share, and sends audio directly and encrypted over the local network.</string>
+  <string>NetworkAudio needs microphone access to share this Mac's microphone with a paired device. It records only while you share, and sends audio directly and encrypted over the local network.</string>
 
   <!-- Core Audio process taps (mac-catap, core/audiohub-core/src/sysaudio.rs) are
        gated by kTCCServiceAudioCapture ("system audio recording"), a category
@@ -29,10 +29,10 @@
        key exists (tccd knows kTCCServiceScreenCapture but no usage string for it),
        so mac-sck's screen-recording consent is system-worded and settings-only. -->
   <key>NSAudioCaptureUsageDescription</key>
-  <string>AudioHub needs system audio access to share what this Mac is playing with a paired device. It records only while you share, and sends audio directly and encrypted over the local network.</string>
+  <string>NetworkAudio needs system audio access to share what this Mac is playing with a paired device. It records only while you share, and sends audio directly and encrypted over the local network.</string>
 
   <key>NSLocalNetworkUsageDescription</key>
-  <string>AudioHub needs local network access to find nearby AudioHub devices, publish its AirPlay audio receiver, and stream audio directly. Audio is not uploaded to the internet.</string>
+  <string>NetworkAudio needs local network access to find nearby NetworkAudio devices, publish its AirPlay audio receiver, and stream audio directly. Audio is not uploaded to the internet.</string>
 
   <!-- macOS 15+ pairs the local-network prompt with the Bonjour service types
        actually browsed; audiohub_net::discovery::SERVICE_TYPE. -->

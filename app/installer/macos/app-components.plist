@@ -12,7 +12,7 @@
     <key>BundleOverwriteAction</key>
     <string>upgrade</string>
     <key>RootRelativeBundlePath</key>
-    <string>AudioHub.app</string>
+    <string>NetworkAudio.app</string>
   </dict>
 </array>
 </plist>

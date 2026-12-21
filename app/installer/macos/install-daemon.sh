@@ -1,5 +1,5 @@
 #!/bin/sh
-# Install the daemon payload bundled in /Applications/AudioHub.app.
+# Install the daemon payload bundled in /Applications/NetworkAudio.app.
 #
 # This script is executed as root through the App's fixed authorization action.
 # It accepts no arguments and reads no caller-controlled paths.  The App itself
@@ -7,7 +7,7 @@
 # before a machine-local code-signing identity is applied.
 set -eu
 
-APP='/Applications/AudioHub.app'
+APP='/Applications/NetworkAudio.app'
 SOURCE="$APP/Contents/MacOS/audiohubd"
 BASE='/Library/Application Support/AudioHub/service'
 VERSIONS="$BASE/versions"
@@ -18,7 +18,7 @@ CERTIFICATE_RECORD="$SIGNING/certificate.sha1"
 LIFECYCLE_LOCK='/var/run/com.audiohub.lifecycle.lock'
 IDENTITY_LABEL='AudioHub Local Code Signing'
 DAEMON_IDENTIFIER='com.audiohub.daemon'
-# The runtime daemon is signed with the HARDENED RUNTIME. The AudioHub HAL
+# The runtime daemon is signed with the HARDENED RUNTIME. The NetworkAudio HAL
 # driver lets only a hardened-runtime com.audiohub.daemon, signed by the pinned
 # local certificate and installed under $VERSIONS, present devices as physical
 # (docs/physical-presentation-1.0.2-design.md §6.6, spike S7): without the
@@ -130,7 +130,7 @@ resolve_console_user() {
   CONSOLE_USER=$(/usr/bin/stat -f '%Su' /dev/console 2>/dev/null || true)
   case "$CONSOLE_UID" in ''|*[!0-9]*) fail 'could not identify the active macOS user';; esac
   [ "$CONSOLE_UID" -ge 500 ] \
-    || fail 'AudioHub must be installed from an active macOS user session'
+    || fail 'NetworkAudio must be installed from an active macOS user session'
   case "$CONSOLE_USER" in
     ''|root|loginwindow|-*|_*|*[!A-Za-z0-9._-]*)
       fail 'the active macOS user name is unsafe'
@@ -169,36 +169,36 @@ acquire_lifecycle_lock() {
   # create/truncate lets two first-run installers lock different inodes.
   if ! path_exists "$LIFECYCLE_LOCK"; then
     LOCK_CANDIDATE=$(/usr/bin/mktemp "${LIFECYCLE_LOCK}.candidate.XXXXXX") \
-      || fail 'could not prepare the AudioHub lifecycle lock'
+      || fail 'could not prepare the NetworkAudio lifecycle lock'
     /usr/sbin/chown root:wheel "$LOCK_CANDIDATE" \
-      || { /bin/rm -f "$LOCK_CANDIDATE"; fail 'could not own the AudioHub lifecycle lock'; }
+      || { /bin/rm -f "$LOCK_CANDIDATE"; fail 'could not own the NetworkAudio lifecycle lock'; }
     /bin/chmod 0600 "$LOCK_CANDIDATE" \
-      || { /bin/rm -f "$LOCK_CANDIDATE"; fail 'could not protect the AudioHub lifecycle lock'; }
+      || { /bin/rm -f "$LOCK_CANDIDATE"; fail 'could not protect the NetworkAudio lifecycle lock'; }
     private_root_wheel_file "$LOCK_CANDIDATE" \
-      || { /bin/rm -f "$LOCK_CANDIDATE"; fail 'the new AudioHub lifecycle lock is unsafe'; }
+      || { /bin/rm -f "$LOCK_CANDIDATE"; fail 'the new NetworkAudio lifecycle lock is unsafe'; }
     if ! /bin/ln "$LOCK_CANDIDATE" "$LIFECYCLE_LOCK" 2>/dev/null \
       && ! path_exists "$LIFECYCLE_LOCK"; then
       /bin/rm -f "$LOCK_CANDIDATE"
-      fail 'could not publish the AudioHub lifecycle lock'
+      fail 'could not publish the NetworkAudio lifecycle lock'
     fi
     /bin/rm -f "$LOCK_CANDIDATE" \
-      || fail 'could not finish preparing the AudioHub lifecycle lock'
+      || fail 'could not finish preparing the NetworkAudio lifecycle lock'
   fi
 
   private_root_wheel_file "$LIFECYCLE_LOCK" \
-    || fail 'the AudioHub lifecycle lock is a symlink or has unsafe metadata'
+    || fail 'the NetworkAudio lifecycle lock is a symlink or has unsafe metadata'
   LOCK_OBJECT_ID=$(/usr/bin/stat -f '%i' "$LIFECYCLE_LOCK" 2>/dev/null || true)
-  [ -n "$LOCK_OBJECT_ID" ] || fail 'could not identify the AudioHub lifecycle lock'
+  [ -n "$LOCK_OBJECT_ID" ] || fail 'could not identify the NetworkAudio lifecycle lock'
   exec 9<> "$LIFECYCLE_LOCK" \
-    || fail 'could not open the AudioHub lifecycle lock'
+    || fail 'could not open the NetworkAudio lifecycle lock'
   LOCK_FD_OBJECT_ID=$(/usr/bin/stat -f '%i' /dev/fd/9 2>/dev/null || true)
   [ "$LOCK_FD_OBJECT_ID" = "$LOCK_OBJECT_ID" ] \
-    || fail 'the AudioHub lifecycle lock changed while opening it'
+    || fail 'the NetworkAudio lifecycle lock changed while opening it'
   /usr/bin/lockf -s -t 0 9 \
-    || fail 'another AudioHub install or uninstall operation is already running'
+    || fail 'another NetworkAudio install or uninstall operation is already running'
   private_root_wheel_file "$LIFECYCLE_LOCK" \
     && [ "$(/usr/bin/stat -f '%i' "$LIFECYCLE_LOCK" 2>/dev/null || true)" = "$LOCK_OBJECT_ID" ] \
-    || fail 'the AudioHub lifecycle lock changed after it was acquired'
+    || fail 'the NetworkAudio lifecycle lock changed after it was acquired'
 }
 
 valid_sha1() {
@@ -227,21 +227,21 @@ valid_version_target() {
 # Validate every component that is traversed before invoking any privileged
 # writer.  A valid outer signature does not make following an attacker-created
 # directory symlink an acceptable installation operation.
-[ -d "$APP" ] && [ ! -L "$APP" ] || fail 'the installed AudioHub app is unavailable'
+[ -d "$APP" ] && [ ! -L "$APP" ] || fail 'the installed NetworkAudio app is unavailable'
 check_root_dir "$APP"
 check_root_dir "$APP/Contents"
 check_root_dir "$APP/Contents/MacOS"
 check_root_file "$APP/Contents/Info.plist"
 APP_OBJECT_ID=$(/usr/bin/stat -f '%d:%i' "$APP" 2>/dev/null || true)
-[ -n "$APP_OBJECT_ID" ] || fail 'could not identify the installed AudioHub app'
+[ -n "$APP_OBJECT_ID" ] || fail 'could not identify the installed NetworkAudio app'
 
 APP_ID=$(/usr/bin/plutil -extract CFBundleIdentifier raw -o - "$APP/Contents/Info.plist" 2>/dev/null || true)
-[ "$APP_ID" = 'com.audiohub.app' ] || fail 'the installed app has an unexpected bundle identifier'
+[ "$APP_ID" = 'com.gambleguy.networkaudio' ] || fail 'the installed app has an unexpected bundle identifier'
 /usr/bin/codesign --verify --deep --strict "$APP" \
-  || fail 'the installed AudioHub app has an invalid code signature'
+  || fail 'the installed NetworkAudio app has an invalid code signature'
 
 [ -f "$SOURCE" ] && [ ! -L "$SOURCE" ] && [ -x "$SOURCE" ] \
-  || fail 'the AudioHub daemon payload is missing or unsafe'
+  || fail 'the NetworkAudio daemon payload is missing or unsafe'
 check_root_file "$SOURCE"
 SOURCE_OBJECT_ID=$(/usr/bin/stat -f '%d:%i' "$SOURCE" 2>/dev/null || true)
 [ -n "$SOURCE_OBJECT_ID" ] || fail 'could not identify the bundled daemon payload'
@@ -1005,14 +1005,14 @@ else
   SIGNED_PAYLOAD="$WORK/signed-payload"
   if ! sign_as_console_user "$PAYLOAD/audiohubd" "$SIGNED_PAYLOAD" sign; then
     abort_sign_session || true
-    fail 'could not self-sign the AudioHub daemon'
+    fail 'could not self-sign the NetworkAudio daemon'
   fi
   /bin/mv -f "$SIGNED_PAYLOAD" "$PAYLOAD/audiohubd" \
-    || fail 'could not activate the self-signed AudioHub daemon staging copy'
+    || fail 'could not activate the self-signed NetworkAudio daemon staging copy'
   /usr/bin/codesign --verify --strict \
     -R "=identifier \"$DAEMON_IDENTIFIER\" and certificate leaf = H\"$CERTIFICATE_SHA1\"" \
     "$PAYLOAD/audiohubd" \
-    || fail 'the self-signed AudioHub daemon failed verification'
+    || fail 'the self-signed NetworkAudio daemon failed verification'
   SIGNED_SHA=$(/usr/bin/shasum -a 256 "$PAYLOAD/audiohubd" | /usr/bin/awk '{print $1}')
   valid_sha256 "$SIGNED_SHA" || fail 'the signed daemon hash is invalid'
   printf '%s\n' "$SOURCE_SHA" > "$PAYLOAD/source.sha256"
@@ -1033,7 +1033,7 @@ else
   if /bin/mv "$PAYLOAD" "$FINAL"; then
     :
   else
-    fail 'could not activate the staged AudioHub daemon'
+    fail 'could not activate the staged NetworkAudio daemon'
   fi
   version_state_is_valid "$FINAL" \
     || fail 'the installed versioned daemon failed metadata, signature, or hash verification'
@@ -1050,7 +1050,7 @@ fi
   || fail 'could not prepare the current service link'
 CURRENT_SWITCHED=1
 /bin/mv -f -h "$CURRENT_TMP" "$CURRENT" \
-  || fail 'could not switch to the installed AudioHub daemon'
+  || fail 'could not switch to the installed NetworkAudio daemon'
 [ -L "$CURRENT" ] \
   && [ "$(/usr/bin/readlink "$CURRENT" 2>/dev/null || true)" = "versions/$SOURCE_SHA" ] \
   && root_wheel_owned "$CURRENT" \
@@ -1058,15 +1058,15 @@ CURRENT_SWITCHED=1
   || fail 'the current service link failed final verification'
 
 version_state_is_valid "$FINAL" \
-  || fail 'the installed AudioHub daemon state changed during activation'
+  || fail 'the installed NetworkAudio daemon state changed during activation'
 /usr/bin/codesign --verify --strict \
   -R "=identifier \"$DAEMON_IDENTIFIER\" and certificate leaf = H\"$CERTIFICATE_SHA1\"" \
   "$BASE/current/audiohubd" \
-  || fail 'the installed AudioHub daemon failed final verification'
+  || fail 'the installed NetworkAudio daemon failed final verification'
 FINAL_RECORDED_SHA=$(/bin/cat "$BASE/current/signed.sha256")
 valid_sha256 "$FINAL_RECORDED_SHA" \
   && [ "$(/usr/bin/shasum -a 256 "$BASE/current/audiohubd" | /usr/bin/awk '{print $1}')" = "$FINAL_RECORDED_SHA" ] \
-  || fail 'the installed AudioHub daemon failed final hash verification'
+  || fail 'the installed NetworkAudio daemon failed final hash verification'
 
 # Search-list restoration and relocking are part of success, not best-effort
 # cleanup. Only write the root search list when this transaction actually

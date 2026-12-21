@@ -350,7 +350,7 @@ fn spawn_without_console(cmd: &mut Command) {
     let _ = cmd;
 }
 
-/// Run one of AudioHub's small bundled helper commands with a real wall-clock
+/// Run one of NetworkAudio's small bundled helper commands with a real wall-clock
 /// bound. `Command::output()` has no timeout: if the daemon accepts a socket and
 /// then wedges before replying, an App worker otherwise waits forever and every
 /// UI retry adds another stuck process.
@@ -678,30 +678,30 @@ fn ensure_daemon_blocking() -> Result<IpcEndpointJson, DaemonError> {
             service::MacEndpointState::ManagedOldReady => {
                 return Err(DaemonError::new(
                     "service-conflict",
-                    "An older AudioHub service is still running",
+                    "An older NetworkAudio service is still running",
                 )
                 .with_detail("Use the App's Start action to replace the verified older service"));
             }
             service::MacEndpointState::CurrentUnreachable => {
                 return Err(DaemonError::new(
                     "service-conflict",
-                    "The installed AudioHub service is not responding",
+                    "The installed NetworkAudio service is not responding",
                 )
-                .with_detail("AudioHub refused to start a duplicate process"));
+                .with_detail("NetworkAudio refused to start a duplicate process"));
             }
             service::MacEndpointState::ManagedOldUnreachable => {
                 return Err(DaemonError::new(
                     "service-conflict",
-                    "An older AudioHub service is not responding",
+                    "An older NetworkAudio service is not responding",
                 )
                 .with_detail("Authenticated shutdown is unavailable; no process was killed"));
             }
             service::MacEndpointState::Foreign => {
                 return Err(DaemonError::new(
                     "service-conflict",
-                    "Another process owns the AudioHub service endpoint",
+                    "Another process owns the NetworkAudio service endpoint",
                 )
-                .with_detail("AudioHub refused to stop or replace an unverified process"));
+                .with_detail("NetworkAudio refused to stop or replace an unverified process"));
             }
         }
     }
@@ -785,7 +785,7 @@ fn ensure_daemon_blocking() -> Result<IpcEndpointJson, DaemonError> {
                     format!("daemon pid {child_pid} exited with {status}\n{logged}\n{log_note}")
                 };
                 return Err(
-                    DaemonError::new("spawn-failed", "AudioHub 服务进程在就绪前退出")
+                    DaemonError::new("spawn-failed", "NetworkAudio 服务进程在就绪前退出")
                         .with_detail(detail),
                 );
             }
@@ -794,7 +794,7 @@ fn ensure_daemon_blocking() -> Result<IpcEndpointJson, DaemonError> {
                 let _ = terminate_spawned_child_async(child, "uninspectable daemon");
                 return Err(DaemonError::new(
                     "spawn-failed",
-                    "AudioHub 无法确认刚启动的服务是否仍在运行",
+                    "NetworkAudio 无法确认刚启动的服务是否仍在运行",
                 )
                 .with_detail(error.to_string()));
             }
@@ -816,7 +816,7 @@ fn ensure_daemon_blocking() -> Result<IpcEndpointJson, DaemonError> {
                     let _ = terminate_spawned_child_async(child, "duplicate daemon");
                     return Err(DaemonError::new(
                         "service-conflict",
-                        "另一个 AudioHub 服务在本次启动期间取得了端点",
+                        "另一个 NetworkAudio 服务在本次启动期间取得了端点",
                     )
                     .with_detail(format!(
                         "spawned pid {child_pid}, authenticated endpoint pid {}",
@@ -835,7 +835,7 @@ fn ensure_daemon_blocking() -> Result<IpcEndpointJson, DaemonError> {
                     let _ = terminate_spawned_child_async(child, "duplicate daemon");
                     return Err(DaemonError::new(
                         "service-conflict",
-                        "另一个 AudioHub 服务在本次启动期间取得了端点",
+                        "另一个 NetworkAudio 服务在本次启动期间取得了端点",
                     ));
                 }
                 reap_child_async(child, "daemon");
@@ -861,7 +861,7 @@ fn ensure_daemon_blocking() -> Result<IpcEndpointJson, DaemonError> {
                 None => format!("{detail}\nterminated unready spawned pid {child_pid}"),
             };
             return Err(if busy {
-                DaemonError::new("port-busy", "AudioHub 服务所需的端口已被占用").with_detail(detail)
+                DaemonError::new("port-busy", "NetworkAudio 服务所需的端口已被占用").with_detail(detail)
             } else {
                 DaemonError::new(
                     "timeout",
@@ -903,7 +903,7 @@ impl NativeLocale {
     fn show(self) -> &'static str {
         match self {
             Self::ZhCn => "显示主窗口",
-            Self::EnUs => "Open AudioHub",
+            Self::EnUs => "Open NetworkAudio",
         }
     }
 
@@ -986,7 +986,7 @@ struct TrayItems {
 }
 
 /// Handles for copy that lives in macOS' application menu (the menu headed by
-/// "AudioHub" beside the Apple menu), not the status item built by
+/// "NetworkAudio" beside the Apple menu), not the status item built by
 /// `build_tray`. Keeping the custom item lets an in-app locale switch update
 /// both native surfaces in the same `set_tray_status` round trip.
 #[cfg(target_os = "macos")]
@@ -1430,7 +1430,7 @@ fn build_tray(app: &AppHandle) -> tauri::Result<()> {
         // it for the current menu bar appearance. See icon.rs on why this is the
         // right answer for the menu bar and the wrong one for the dock.
         .icon_as_template(true)
-        .tooltip("AudioHub")
+        .tooltip("NetworkAudio")
         .menu(&menu)
         .show_menu_on_left_click(true)
         .on_menu_event(|app, event| match event.id().as_ref() {
@@ -1466,7 +1466,7 @@ mod native_locale_tests {
         assert!(zh.quit_all().contains("退出"));
 
         let en = NativeLocale::parse(Some("en-US"));
-        assert_eq!(en.show(), "Open AudioHub");
+        assert_eq!(en.show(), "Open NetworkAudio");
         assert_eq!(en.settings(), "Settings…");
         assert_eq!(en.volume(), "Peer volume");
         assert_eq!(en.status(true, Some(47810)), "Status: Online · Port 47810");
@@ -1549,7 +1549,7 @@ fn main() {
             return;
         }
         Err(error) => {
-            warn(&format!("AudioHub UI startup failed: {}", error.message));
+            warn(&format!("NetworkAudio UI startup failed: {}", error.message));
             std::process::exit(1);
         }
     };

@@ -7,8 +7,8 @@ const release = {
   tag_name: 'v1.0.4',
   html_url: 'https://github.com/GambleGuy/NetworkAudio/releases/tag/v1.0.4',
   assets: [
-    { name: 'AudioHub-1.0.4.dmg', browser_download_url: 'https://example.test/AudioHub-1.0.4.dmg' },
-    { name: 'AudioHub_1.0.4_x64-setup.exe', browser_download_url: 'https://example.test/AudioHub_1.0.4_x64-setup.exe' },
+    { name: 'NetworkAudio-1.0.4.dmg', browser_download_url: 'https://example.test/NetworkAudio-1.0.4.dmg' },
+    { name: 'NetworkAudio_1.0.4_x64-setup.exe', browser_download_url: 'https://example.test/NetworkAudio_1.0.4_x64-setup.exe' },
   ],
 };
 
@@ -50,8 +50,8 @@ describe('release payload', () => {
 
   it('picks the installer for the platform', () => {
     const parsed = parseRelease(release)!;
-    expect(platformAsset(parsed.assets, true)?.name).toBe('AudioHub-1.0.4.dmg');
-    expect(platformAsset(parsed.assets, false)?.name).toBe('AudioHub_1.0.4_x64-setup.exe');
+    expect(platformAsset(parsed.assets, true)?.name).toBe('NetworkAudio-1.0.4.dmg');
+    expect(platformAsset(parsed.assets, false)?.name).toBe('NetworkAudio_1.0.4_x64-setup.exe');
     expect(platformAsset([], true)).toBeNull();
   });
 });
@@ -62,7 +62,7 @@ describe('checkForUpdate', () => {
     expect(result).toEqual({
       kind: 'available',
       version: '1.0.4',
-      url: 'https://example.test/AudioHub-1.0.4.dmg',
+      url: 'https://example.test/NetworkAudio-1.0.4.dmg',
       releaseUrl: release.html_url,
     });
     expect(LATEST_RELEASE_API).toContain('GambleGuy/NetworkAudio');

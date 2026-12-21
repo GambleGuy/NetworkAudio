@@ -16,12 +16,12 @@ function Get-NormalizedPath([string]$Path) {
 
 if ($Mode -eq 'ValidateInstallDir') {
     if (-not $InstallDir -or -not $ExpectedInstallDir) {
-        throw 'the fixed AudioHub install directory contract is missing'
+        throw 'the fixed NetworkAudio install directory contract is missing'
     }
     $Root = Get-NormalizedPath $InstallDir
     $Expected = Get-NormalizedPath $ExpectedInstallDir
     if (-not [String]::Equals($Root, $Expected, [StringComparison]::OrdinalIgnoreCase)) {
-        throw "AudioHub must be installed in its dedicated Program Files directory: $Expected"
+        throw "NetworkAudio must be installed in its dedicated Program Files directory: $Expected"
     }
 
     $Cursor = [IO.DirectoryInfo]$Root
@@ -44,7 +44,7 @@ if ($Mode -eq 'ValidateInstallDir') {
         $Directory = $Queue.Dequeue()
         foreach ($Entry in $Directory.GetFileSystemInfos()) {
             if ($Entry.Attributes -band [IO.FileAttributes]::ReparsePoint) {
-                throw "AudioHub install tree contains a reparse point: $($Entry.FullName)"
+                throw "NetworkAudio install tree contains a reparse point: $($Entry.FullName)"
             }
             if ($Entry -is [IO.DirectoryInfo]) {
                 $Queue.Enqueue($Entry)
@@ -53,12 +53,12 @@ if ($Mode -eq 'ValidateInstallDir') {
     }
 
     if (([IO.DirectoryInfo]$Root).GetFileSystemInfos().Count -ne 0) {
-        $Product = Get-ItemProperty -LiteralPath 'HKLM:\Software\Microsoft\Windows\CurrentVersion\Uninstall\AudioHub' -ErrorAction SilentlyContinue
+        $Product = Get-ItemProperty -LiteralPath 'HKLM:\Software\Microsoft\Windows\CurrentVersion\Uninstall\NetworkAudio' -ErrorAction SilentlyContinue
         if ($Product) {
             $Registered = Get-NormalizedPath ([string]$Product.InstallLocation)
-            if ($Product.DisplayName -ne 'AudioHub' -or
+            if ($Product.DisplayName -ne 'NetworkAudio' -or
                 -not [String]::Equals($Registered, $Root, [StringComparison]::OrdinalIgnoreCase)) {
-                throw 'the existing product registration does not match the fixed AudioHub directory'
+                throw 'the existing product registration does not match the fixed NetworkAudio directory'
             }
         }
         # NSIS can remove the registration before its running uninstaller is
@@ -85,7 +85,7 @@ if ($Mode -eq 'PurgeInstallDir') {
     # caller: this deletes recursively, and a reparse point anywhere in the tree
     # would take the deletion outside Program Files.
     if (-not $InstallDir -or -not $ExpectedInstallDir) {
-        throw 'the fixed AudioHub install directory contract is missing'
+        throw 'the fixed NetworkAudio install directory contract is missing'
     }
     $Root = Get-NormalizedPath $InstallDir
     $Expected = Get-NormalizedPath $ExpectedInstallDir
@@ -108,7 +108,7 @@ if ($Mode -eq 'PurgeInstallDir') {
         $Directory = $Queue.Dequeue()
         foreach ($Entry in $Directory.GetFileSystemInfos()) {
             if ($Entry.Attributes -band [IO.FileAttributes]::ReparsePoint) {
-                throw "AudioHub install tree contains a reparse point: $($Entry.FullName)"
+                throw "NetworkAudio install tree contains a reparse point: $($Entry.FullName)"
             }
             if ($Entry -is [IO.DirectoryInfo]) {
                 $Queue.Enqueue($Entry)
@@ -130,7 +130,7 @@ if ($Mode -eq 'StopProcesses') {
 
     $Root = Get-NormalizedPath $InstallDir
     $Wanted = @('audiohub-app', 'audiohubd', 'audiohub')
-    function Test-AudioHubInstalledProcess($Process) {
+    function Test-NetworkAudioInstalledProcess($Process) {
         try {
             $Actual = $Process.Path
         } catch {
@@ -158,7 +158,7 @@ if ($Mode -eq 'StopProcesses') {
     $LastError = $null
     while ($true) {
         $Remaining = @(Get-Process -Name $Wanted -ErrorAction SilentlyContinue |
-            Where-Object { Test-AudioHubInstalledProcess $_ })
+            Where-Object { Test-NetworkAudioInstalledProcess $_ })
         if ($Remaining.Count -eq 0) {
             exit 0
         }
@@ -179,13 +179,13 @@ if ($Mode -eq 'StopProcesses') {
     # process the final kill actually terminated gets reported as surviving.
     Start-Sleep -Milliseconds 250
     $Remaining = @(Get-Process -Name $Wanted -ErrorAction SilentlyContinue |
-        Where-Object { Test-AudioHubInstalledProcess $_ })
+        Where-Object { Test-NetworkAudioInstalledProcess $_ })
     if ($Remaining.Count -eq 0) {
         exit 0
     }
     $Names = ($Remaining | ForEach-Object { "$($_.Name) (pid $($_.Id))" }) -join ', '
     if ($LastError) {
-        throw "an installed AudioHub process is still running: $Names -- $LastError"
+        throw "an installed NetworkAudio process is still running: $Names -- $LastError"
     }
-    throw "an installed AudioHub process is still running: $Names"
+    throw "an installed NetworkAudio process is still running: $Names"
 }

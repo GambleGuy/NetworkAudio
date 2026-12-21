@@ -17,7 +17,10 @@ This is a modified version of [AudioHub](https://github.com/Tularity/AudioHub) b
 Tularity, licensed under Apache License 2.0. Changes: Share-mode input pin with
 re-acquire, Mode A preference persistence, Mac sleep guard while streaming, and
 an in-app update check against this repository's releases. The original
-licence and notices remain in `LICENSE` and `NOTICE.md`.
+licence and notices remain in `LICENSE` and `NOTICE.md`. The app is now called
+NetworkAudio with identifier `com.gambleguy.networkaudio`; the background
+service, drivers and data folder keep the original AudioHub names for
+compatibility.
 
 Pair two computers and each can use the other's default microphone and default
 speaker as if they were its own. No cloud, no relay, no NAT traversal — the two
@@ -25,7 +28,7 @@ machines talk directly over your own network or not at all.
 
 Two decisions shape everything else:
 
-- **No device enumeration.** AudioHub shares "the other machine's *default* input
+- **No device enumeration.** NetworkAudio shares "the other machine's *default* input
   and *default* output". It never shows you a list of the peer's sound cards.
 - **It will never ask you to switch your system output to a virtual device.** The
   usual loopback-driver workaround costs you your own monitoring. System audio
@@ -41,13 +44,13 @@ Download the installer for your platform from
 > ad-hoc signed and not notarised; the Windows installer is unsigned and carries
 > an unsigned driver. Both operating systems will block them on first launch, and
 > getting past that is a security decision you are making yourself. The
-> [wiki](https://github.com/Tularity/AudioHub/wiki) walks through it per platform.
+> [help pages](https://github.com/GambleGuy/NetworkAudio/tree/main/wiki) walks through it per platform.
 
 ## Documentation
 
 Everything about how it works — the three operating modes, the transport tiers,
 latency, audio quality, volume, discovery and pairing, per-platform behaviour —
-lives in the **[wiki](https://github.com/Tularity/AudioHub/wiki)**.
+lives in the **[help pages](https://github.com/GambleGuy/NetworkAudio/tree/main/wiki)**, whose source is in [`wiki/`](wiki).
 
 ## Building
 

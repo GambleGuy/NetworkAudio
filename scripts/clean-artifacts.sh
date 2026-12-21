@@ -22,7 +22,7 @@
 # target/ inside each abandoned agent worktree.
 #
 # Deliberately NOT removed:
-#   app/src-tauri/target/release  the AudioHub.app bundle runs from here
+#   app/src-tauri/target/release  the NetworkAudio.app bundle runs from here
 #   target/release, test/target/release
 #   target-v3                     regress/m8-p3-protover.sh's prebuilt v3 peer,
 #                                 a cache that costs a full release build to

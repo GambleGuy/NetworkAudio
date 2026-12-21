@@ -33,7 +33,7 @@ export const zhCN = {
   'common.offline': '离线',
 
   // ---------------------------------------------------------------- 外壳
-  'app.name': 'AudioHub',
+  'app.name': 'NetworkAudio',
   'app.tagline': '网络音频共享',
   'nav.peers': '主面板',
   // 「配对向导」那一格已删（用户 2026-08-11 第 1 条）：配对搬进了主面板上的二级菜单。
@@ -45,13 +45,13 @@ export const zhCN = {
   'nav.detail': '对端详情',
 
   // 窗口拖不动时的唯一线索。静默失败正是这个 bug 之前难以定位的原因，所以宁可吵。
-  'chrome.dragFailed': '窗口拖拽不可用，请重启 AudioHub。',
+  'chrome.dragFailed': '窗口拖拽不可用，请重启 NetworkAudio。',
   // Windows 自绘标题按钮。三条都用动词，读屏念出来是「最小化 按钮」。
   'chrome.minimize': '最小化',
   'chrome.maximize': '最大化',
   'chrome.restore': '向下还原',
   'chrome.close': '关闭窗口（音频服务继续运行）',
-  'chrome.captionFailed': '窗口按钮不可用，请重启 AudioHub。',
+  'chrome.captionFailed': '窗口按钮不可用，请重启 NetworkAudio。',
 
   'badge.online': '在线',
   'badge.starting': '启动中',
@@ -87,40 +87,40 @@ export const zhCN = {
   // 常驻说明。
 
   // ---------------------------------------------------------------- 覆盖层
-  'overlay.starting.title': '正在启动 AudioHub 服务…',
+  'overlay.starting.title': '正在启动 NetworkAudio 服务…',
   'overlay.starting.desc': '首次启动需数秒；服务就绪后自动进入主面板。',
-  'overlay.connecting.title': '正在连接 AudioHub 服务…',
+  'overlay.connecting.title': '正在连接 NetworkAudio 服务…',
   'overlay.connecting.desc': '正在连接本机端口 {port} …',
   'overlay.connecting.descNoPort': '正在获取本机服务连接信息…',
-  'overlay.version.title': 'AudioHub 服务版本不兼容',
+  'overlay.version.title': 'NetworkAudio 服务版本不兼容',
   'overlay.version.desc': '本界面需要 IPC 协议 v{version}，但本机服务版本不同；请将两者更新到同一次构建。',
   'overlay.version.hint': '提示：确认 audiohub 与本界面来自同一次构建。',
   'overlay.noEndpoint.title': '缺少连接参数',
   'overlay.noEndpoint.desc': '请以 ?port=<端口>&token=<令牌> 打开本页面，或直接访问本机服务提供的界面地址。',
   'overlay.noEndpoint.hint': '浏览器模式无法启动服务：请在终端运行 audiohub daemon 后等待自动重连。',
-  'overlay.noBinary.title': '找不到 AudioHub 服务程序',
-  'overlay.noBinary.desc': 'App 内缺少服务程序或安装组件，请重新安装 AudioHub。',
+  'overlay.noBinary.title': '找不到 NetworkAudio 服务程序',
+  'overlay.noBinary.desc': 'App 内缺少服务程序或安装组件，请重新安装 NetworkAudio。',
   'overlay.noBinary.hint': '重装后再点「重试」。',
-  'overlay.notInstalled.title': '安装 AudioHub 后台服务',
+  'overlay.notInstalled.title': '安装 NetworkAudio 后台服务',
   'overlay.notInstalled.desc': '需要系统鉴权，随后会在本机自签并安装后台服务。',
   'overlay.notInstalled.hint': '使用当前 App 内的服务，不会联网下载。',
-  'overlay.stopped.title': 'AudioHub 服务未启动',
+  'overlay.stopped.title': 'NetworkAudio 服务未启动',
   'overlay.stopped.desc': '后台服务已经安装，但当前没有运行；启动后即可继续。',
   'overlay.installFailed.title': '后台服务安装失败',
   'overlay.installFailed.desc': '未能自签、安装或注册后台服务，请重试。',
-  'overlay.spawnFailed.title': '无法启动 AudioHub 服务',
+  'overlay.spawnFailed.title': '无法启动 NetworkAudio 服务',
   'overlay.spawnFailed.desc': '已定位到服务程序，但进程启动失败——多为文件权限或系统隔离属性。可重新安装，或在终端执行 audiohub daemon 查看完整错误。',
-  'overlay.portBusy.title': 'AudioHub 服务端口被占用',
+  'overlay.portBusy.title': 'NetworkAudio 服务端口被占用',
   'overlay.portBusy.desc': '所需端口已被其它程序占用（多为仍在运行的旧实例）。请结束该进程，或执行 audiohub ctl shutdown 后重试。',
-  'overlay.serviceConflict.title': 'AudioHub 服务冲突',
+  'overlay.serviceConflict.title': 'NetworkAudio 服务冲突',
   'overlay.serviceConflict.desc': '未验证或无响应的进程占用了服务端点；请先退出该进程，再重试。',
-  'overlay.timeout.title': 'AudioHub 服务启动超时',
+  'overlay.timeout.title': 'NetworkAudio 服务启动超时',
   'overlay.timeout.desc': '服务已启动但未在预期时间内就绪。请稍候重试；持续失败可在终端运行 audiohub daemon 观察日志。',
-  'overlay.startFailed.title': '无法启动 AudioHub 服务',
+  'overlay.startFailed.title': '无法启动 NetworkAudio 服务',
   'overlay.startFailed.desc': '启动服务时发生未预期的错误。请重试；持续失败可在终端运行 audiohub daemon 查看报错。',
-  'overlay.internal.title': '无法启动 AudioHub 服务',
-  'overlay.internal.desc': '界面与本机服务管理器之间的调用失败。请重试，或重启 AudioHub。',
-  'overlay.disconnected.title': 'AudioHub 服务已断开',
+  'overlay.internal.title': '无法启动 NetworkAudio 服务',
+  'overlay.internal.desc': '界面与本机服务管理器之间的调用失败。请重试，或重启 NetworkAudio。',
+  'overlay.disconnected.title': 'NetworkAudio 服务已断开',
   'overlay.disconnected.descTauri': '正在后台尝试恢复；如仍离线，请手动重试。',
   'overlay.disconnected.reasonUnknown': '原因未知',
   'overlay.disconnected.descBrowser': '与本机服务的连接已断开，每 5 秒自动重试。',
@@ -138,28 +138,28 @@ export const zhCN = {
   // 「了解更多」带到设置页——那里的 settings.mode.rowDesc 本来就是同一段话的完整版，
   // 原先主面板上的 mode.a.desc / mode.b.desc 与它逐句重复，已随本次重整一并删除。
   'mode.downgraded': '当前选定为模式 B，但该模式不可用，已临时按模式 A 运行。',
-  'mode.switched.toShare': '已切换到共享模式：本机发起的会话已全部关闭，全部 AudioHub 虚拟设备已移除。',
+  'mode.switched.toShare': '已切换到共享模式：本机发起的会话已全部关闭，全部 NetworkAudio 虚拟设备已移除。',
   'mode.switched.toB': '已切换到模式 B：已配对主机将作为音频设备出现在系统里。正在使用本机的对端已被断开。',
-  'mode.switched.toA': '已切换到模式 A：全部 AudioHub 虚拟设备已移除。正在使用本机的对端已被断开。',
+  'mode.switched.toA': '已切换到模式 A：全部 NetworkAudio 虚拟设备已移除。正在使用本机的对端已被断开。',
   // 互斥这件事必须在切换处说清楚，而不只在文档里：用户点下去之前就该知道
   // 「选了这个，另一件事就不做了」。
 
   'hal.unknown': '服务未连接，暂时无法判断驱动是否可用。',
-  'hal.absent': '未检测到 AudioHub 驱动，模式 B 不可用；安装后即可选择。',
-  'hal.absent.why': '未检测到 AudioHub 驱动，无法使用模式 B',
+  'hal.absent': '未检测到 NetworkAudio 驱动，模式 B 不可用；安装后即可选择。',
+  'hal.absent.why': '未检测到 NetworkAudio 驱动，无法使用模式 B',
   'hal.mismatch': '驱动版本与本机服务不匹配{versions}：不会有任何虚拟设备出现。请安装配套版本的驱动。',
   'hal.mismatch.versions': '（服务 v{mine} / 驱动 v{theirs}）',
   'hal.detached': '驱动已注册，但桥接通道尚未建立：已发布的设备保留在系统中，当前不处理音频。请稍候或重启服务。',
-  'hal.ready': '已连接 AudioHub 驱动，模式 B 可用。',
+  'hal.ready': '已连接 NetworkAudio 驱动，模式 B 可用。',
   'settings.driver.install': '安装驱动',
   'settings.driver.update': '更新驱动',
   'settings.driver.repair': '修复驱动',
   'settings.driver.restartService': '重启服务',
   'settings.driver.installing': '安装中…',
   'settings.driver.restarting': '重启中…',
-  'settings.driver.confirmTitle.install': '安装 AudioHub 驱动？',
-  'settings.driver.confirmTitle.update': '更新 AudioHub 驱动？',
-  'settings.driver.confirmTitle.repair': '修复 AudioHub 驱动？',
+  'settings.driver.confirmTitle.install': '安装 NetworkAudio 驱动？',
+  'settings.driver.confirmTitle.update': '更新 NetworkAudio 驱动？',
+  'settings.driver.confirmTitle.repair': '修复 NetworkAudio 驱动？',
   'settings.driver.confirmBody': '需要系统鉴权；加载驱动时，系统音频会短暂中断。',
   'settings.driver.done': '驱动已安装。',
   'settings.driver.cancelled': '已取消驱动安装。',
@@ -170,7 +170,7 @@ export const zhCN = {
   'settings.driver.serviceRestartFailed': '服务重启失败。',
 
   'halReason.capacity': '虚拟设备数量已达上限（16 台）。解除其它配对后可用。',
-  'halReason.noDriver': '本机未安装 AudioHub 驱动，无法为该对端创建虚拟设备。',
+  'halReason.noDriver': '本机未安装 NetworkAudio 驱动，无法为该对端创建虚拟设备。',
   'halReason.removedWhileOffline': '已按「断开后移除虚拟设备」移除；对端重连后以相同 UID 恢复。',
   'halReason.modeA': '当前为模式 A：虚拟设备仅存在于模式 B。',
   'halReason.modeShare': '当前为共享模式：本机对外提供设备而不使用对端设备，因此不存在虚拟设备。',
@@ -254,7 +254,7 @@ export const zhCN = {
   // 「本机」标签配「对方声卡……」的说明，两者当场打架，而排障时指错机器比不说
   // 更糟。主机只在一个地方说，就不会有第二个地方说错。
   'latency.stage.capRing.name': '声卡采集缓冲',
-  'latency.stage.capRing.desc': '采样在声卡交付给 AudioHub 之前的排队时长。',
+  'latency.stage.capRing.desc': '采样在声卡交付给 NetworkAudio 之前的排队时长。',
   'latency.stage.capDev.name': '声卡采集延迟',
   // ⚠ 「计入总延迟」这半句是必须的。这两级在 2026-08-04 之前**从未被上报**，
   // 接上之后总延迟的数字会往上跳一截——不写清楚，用户会把「一直存在、只是这次
@@ -263,7 +263,7 @@ export const zhCN = {
   'latency.stage.srcFifo.name': '发送队列',
   'latency.stage.srcFifo.desc': '采集侧等待封包发送的音频。',
   'latency.stage.halSpk.name': '虚拟扬声器环',
-  'latency.stage.halSpk.desc': '应用已写入虚拟扬声器、尚未被 AudioHub 取走的音频。',
+  'latency.stage.halSpk.desc': '应用已写入虚拟扬声器、尚未被 NetworkAudio 取走的音频。',
   'latency.stage.sendPace.name': '打包节拍',
   'latency.stage.sendPace.desc': '发送侧以 10 ms 为周期封包，单个采样平均等待半个周期。',
   'latency.stage.network.name': '网络单程',
@@ -505,7 +505,7 @@ export const zhCN = {
   'peers.devices.settling': '设备已下发，正在等待系统刷新设备列表。',
 
   'peers.empty.title': '请先在两台设备上完成配对',
-  'peers.empty.step1': '在两台设备上都打开 AudioHub',
+  'peers.empty.step1': '在两台设备上都打开 NetworkAudio',
   // 两步各指一枚**主面板上真实存在的按钮**（用户 2026-08-11 第 1 条之后，配对的
   // 两半各自成钮）。写「打开配对向导」的那一版现在会让用户去找一页已经不存在的界面。
   'peers.empty.step2': '在本机点「让对方找到我」生成 6 位 PIN',
@@ -529,7 +529,7 @@ export const zhCN = {
   'volume.reading': '正在读取对端音量…',
   'volume.noSync': '该会话未启用音量同步',
   'volume.notAdjustable.tag': '不可调',
-  'volume.deviceProtocolUnavailable': '对端尚未报告空闲音量同步能力，请确认在线并升级两端 AudioHub',
+  'volume.deviceProtocolUnavailable': '对端尚未报告空闲音量同步能力，请确认在线并升级两端 NetworkAudio',
   'volume.deviceModeUnavailable': '模式 B 当前未生效，因此无法控制此设备',
   'volume.devicePeerUnavailable': '对端当前未在线运行共享模式，因此暂时无法控制其设备音量',
   'volume.deviceWaiting': '正在读取对端设备音量…',
@@ -548,7 +548,7 @@ export const zhCN = {
   'bridge.stale.reinstall': '「{name}」当前未检测到，本次不桥接。重新安装该声卡并重启本应用即可恢复。',
   'bridge.noField': '当前服务未上报虚拟声卡信息，无法桥接。',
   'bridge.presentUnusable': '已检测到 {names}，但它不在系统输出设备列表中，无法写入。',
-  'bridge.nothing': '未检测到虚拟声卡。AudioHub 不代为安装驱动——请自行安装下列任一款并重启本应用。',
+  'bridge.nothing': '未检测到虚拟声卡。NetworkAudio 不代为安装驱动——请自行安装下列任一款并重启本应用。',
 
   // ---------------------------------------------------------------- 共享来源（模式 A 的 spk 方向）
   // plan §7.1：模式 A 的「送对方扬声器」= 捕获本机系统音频送对方默认输出播放。
@@ -573,7 +573,7 @@ export const zhCN = {
   // 后端目录。id 必须与 core/audiohub-core/src/sysaudio.rs 的 BACKEND_* 常量一致。
   // 服务上报了自己的 note 时优先用它（它带本机实际版本号 / 上次被拒绝的事实）。
   'sysaudio.backend.winProcExclude.label': 'Windows 进程环回（排除自身）',
-  'sysaudio.backend.winProcExclude.note': '排除 AudioHub 自身的播放输出，不会把对端音频回送。需 Windows 10 2004 及以上。',
+  'sysaudio.backend.winProcExclude.note': '排除 NetworkAudio 自身的播放输出，不会把对端音频回送。需 Windows 10 2004 及以上。',
   'sysaudio.backend.winDeviceLoopback.label': 'Windows 设备环回',
   'sysaudio.backend.winDeviceLoopback.note': '兼容较旧系统的回退方案；它会一并采集本应用的输出，双向互送时可能形成回授。',
   'sysaudio.backend.macCatap.label': 'macOS 音频进程 Tap',
@@ -683,7 +683,7 @@ export const zhCN = {
   'pair.selectDevice': '选择要配对或重新连接的设备。',
   'pair.manual': '手动输入地址',
   'pair.withDevice': '与 {name} 配对',
-  'pair.pinInstruction': '请输入对方设备 AudioHub 中显示的 PIN。',
+  'pair.pinInstruction': '请输入对方设备 NetworkAudio 中显示的 PIN。',
   'pair.noAddress': '未报告可连接的地址',
   'pair.alreadyTrusted': '此设备已配对，将使用已有信任重新连接，无需输入 PIN。',
   'pair.right.stopScan': '停止扫描',
@@ -807,11 +807,11 @@ export const zhCN = {
   // 到了，UI 不必跟着改。不许把它删掉再让界面无条件说「已生效」——那是替 daemon
   // 说了它没说过的话。
   'settings.identity.resetDone': '本机指纹已重置，全部配对已解除。',
-  'settings.identity.resetRestart': '新指纹已写入，需重启 AudioHub 服务后生效。',
+  'settings.identity.resetRestart': '新指纹已写入，需重启 NetworkAudio 服务后生效。',
 
   'settings.net.title': '网络',
   'settings.net.announceTitle': '在局域网内广播本机',
-  'settings.net.announceNotInForce': '⚠ 已启用但广播未建立，其它主机扫描不到本机。macOS 需在「系统设置 › 隐私与安全性 › 本地网络」中允许 AudioHub，然后把本开关关掉再打开。',
+  'settings.net.announceNotInForce': '⚠ 已启用但广播未建立，其它主机扫描不到本机。macOS 需在「系统设置 › 隐私与安全性 › 本地网络」中允许 NetworkAudio，再把本开关关掉重开。',
   'settings.net.controlPort': '控制端口',
   'settings.net.controlPortBadge': '只读',
   'settings.net.ipcPort': 'IPC 端口',
@@ -1041,7 +1041,7 @@ export const zhCN = {
   'settings.devices.countNa': '不可用',
   'settings.devices.tagPublished': '已发布',
   'settings.devices.tagMissing': '未出现在系统中',
-  'settings.devices.noteNoDriver': '本机未安装 AudioHub 驱动，因此没有虚拟设备。',
+  'settings.devices.noteNoDriver': '本机未安装 NetworkAudio 驱动，因此没有虚拟设备。',
   'settings.devices.noteModeB': '配对一台对端后，它将出现在系统音频设备列表中。',
   'settings.devices.noteModeA': '当前为模式 A，没有虚拟设备。',
 
@@ -1096,13 +1096,13 @@ export const zhCN = {
   // ⚠ `autostartDescMac` / `...Win` 一并删除：它们是当时仅存的两条挂在
   // `SettingRow.note` 上的**描述文本**（讲的是「注册在哪里、关闭即删除不留残余」），
   // 里面没有用户需要立刻执行的动作，整段进 wiki，界面上只留那枚 `?`。
-  'settings.startup.autostartTitle': '开机时自动启动 AudioHub',
+  'settings.startup.autostartTitle': '开机时自动启动 NetworkAudio',
   'settings.startup.target': '登录时启动',
   'settings.startup.unsupported': '当前形态无法设置开机自启。',
   // `supported=false && enabled=true`：登录项是**别的形态**（装好的 App）留下的，
   // 活得比它长。这句话必须同时说清三件事：它还在生效、当前形态开不了新的、
   // 但**关得掉**——否则用户看到的是一条自己开过、界面却答不出状况的登录项。
-  'settings.startup.orphaned': '开机自启仍在注册状态，由已安装的 AudioHub.app 写入。当前形态改不了它的指向，但可在此关闭。',
+  'settings.startup.orphaned': '开机自启仍在注册状态，由已安装的 NetworkAudio.app 写入。当前形态改不了它的指向，但可在此关闭。',
   'settings.startup.unknown': '当前服务不提供开机自启接口（服务版本较旧）。',
 
   // ---- 快捷键（二级菜单：⌘/ 与「设置 › 杂项 › 快捷键」开的是同一个面板）------
@@ -1190,7 +1190,7 @@ export const zhCN = {
   'stats.rtt': 'IPC 往返延迟',
   'stats.sessionCount': '活跃会话',
   'stats.empty.title': '暂无活跃会话',
-  'stats.empty.hintModeB': '在「系统设置 › 声音」或任意应用中选中某台对端的 AudioHub 设备后，此处将出现实时指标。',
+  'stats.empty.hintModeB': '在「系统设置 › 声音」或任意应用中选中某台对端的 NetworkAudio 设备后，此处将出现实时指标。',
   'stats.empty.hintModeA': '在主面板打开对端卡片上的通路开关后，此处将显示指标。',
   'stats.session': '会话 #{id}',
   // 诊断页从「会话导向」改为「先按对端聚合、再按会话展开」（spec §2.5）。
@@ -1249,7 +1249,7 @@ export const zhCN = {
   'stats.meta.sampleRateNone': '线上采样率 —',
   'stats.meta.channels': '{v} 声道',
   'stats.origin.hal': '虚拟设备',
-  'stats.origin.halTitle': '由某个应用选中该对端的 AudioHub 设备而自动建立',
+  'stats.origin.halTitle': '由某个应用选中该对端的 NetworkAudio 设备而自动建立',
   'stats.origin.peer': '对端发起',
   'stats.origin.peerTitle': '由对端主动建立',
   'stats.vol.local': '本机输出音量',
@@ -1308,12 +1308,12 @@ export const zhCN = {
   // ---------------------------------------------------------------- 权限
   // 首次运行自动弹出这块面板时多的那一行（用户 2026-08-10 第 22 条）。
   // 用户自己点开的那次不显示——他知道自己点了。判据见 lib/permIntro.ts。
-  'perm.intro': '这几项决定 AudioHub 能做什么。未授权的功能在调用时会直接失败。',
+  'perm.intro': '这几项决定 NetworkAudio 能做什么。未授权的功能在调用时会直接失败。',
   'perm.defer': '稍后再说',
   'perm.requesting': '请求中…',
   'perm.action.request': '授权',
   'perm.action.openSettings': '打开系统设置',
-  'perm.openInApp': '请在需要修改系统权限的设备上打开 AudioHub 应用。',
+  'perm.openInApp': '请在需要修改系统权限的设备上打开 NetworkAudio 应用。',
   'perm.settingsOpenFailed': '未能打开系统设置，请手动前往：{manual}',
   'perm.action.checkSettings': '在系统设置中检查',
   'perm.status.granted': '已授权',
@@ -1334,14 +1334,14 @@ export const zhCN = {
 
   'perm.microphone.name': '麦克风',
   'perm.microphone.why': '将本机麦克风共享给已配对设备；仅在主动启用共享时采集。',
-  'perm.microphone.manual': '系统设置 → 隐私与安全性 → 麦克风 → 打开 AudioHub',
+  'perm.microphone.manual': '系统设置 → 隐私与安全性 → 麦克风 → 打开 NetworkAudio',
   'perm.localNetwork.name': '本地网络',
-  'perm.localNetwork.why': '在同一局域网内发现其它 AudioHub 主机，并与已配对设备直接传输音频。',
-  'perm.localNetwork.manual': '系统设置 → 隐私与安全性 → 本地网络 → 打开 AudioHub',
+  'perm.localNetwork.why': '在同一局域网内发现其它 NetworkAudio 主机，并与已配对设备直接传输音频。',
+  'perm.localNetwork.manual': '系统设置 → 隐私与安全性 → 本地网络 → 打开 NetworkAudio',
   'perm.localNetwork.unknownNote': '系统不提供查询接口，首次使用时会询问；此前已拒绝的需手动开启。',
   'perm.systemAudio.name': '系统音频录制',
   'perm.systemAudio.why': '把本机正在播放的音频共享给对端；仅在共享来源选为「系统音频」时需要。',
-  'perm.systemAudio.manual': '系统设置 → 隐私与安全性 → 系统音频录制 → 打开 AudioHub',
+  'perm.systemAudio.manual': '系统设置 → 隐私与安全性 → 系统音频录制 → 打开 NetworkAudio',
   'perm.unknown.name': '未知权限',
   'perm.unknown.why': '该权限由本机服务上报，界面暂无对应说明。',
 

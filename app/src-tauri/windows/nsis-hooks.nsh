@@ -1,4 +1,4 @@
-; Windows installer policy for AudioHub.
+; Windows installer policy for NetworkAudio.
 ;
 ; The NSIS package is per-machine, so the application, audiohubd, audiohub and
 ; the fixed driver payload all land below Program Files. The virtual audio
@@ -12,29 +12,29 @@
 ; Pin English (US) explicitly so early strings enter the correct table.
 
 LangString AudioHubDriverPayloadOptIn 1033 "AudioHubVad payload copied; virtual audio activation remains opt-in."
-LangString AudioHubProtectOwnerFailed 1033 "Could not assign protected AudioHub ownership: $1"
-LangString AudioHubProtectAclFailed 1033 "Could not protect AudioHub files: $1"
-LangString AudioHubDriverRemovePrompt 1033 "AudioHub virtual audio is installed.$\r$\n$\r$\nRemove its driver too? Choosing No cancels uninstall so the driver never loses its required daemon."
-LangString AudioHubUninstallCancelled 1033 "AudioHub uninstall cancelled; the App, daemon, and driver remain installed."
-LangString AudioHubDriverRemoveReboot 1033 "Windows has removed the AudioHubVad devices and driver package. Restart Windows to finish unloading the driver.$\r$\n$\r$\nAudioHub uninstall will continue. You do not need to run it again after restarting."
-LangString AudioHubDriverRemoveFailed 1033 "Windows could not safely remove the AudioHub virtual audio driver.$\r$\n$\r$\n$1$\r$\n$\r$\nThe App and daemon were kept so you can retry."
-LangString AudioHubUserCleanupFailed 1033 "AudioHub could not remove this user's background-service lifecycle files. The App was kept so reinstall cannot silently inherit a broken startup state."
+LangString AudioHubProtectOwnerFailed 1033 "Could not assign protected NetworkAudio ownership: $1"
+LangString AudioHubProtectAclFailed 1033 "Could not protect NetworkAudio files: $1"
+LangString AudioHubDriverRemovePrompt 1033 "NetworkAudio virtual audio is installed.$\r$\n$\r$\nRemove its driver too? Choosing No cancels uninstall so the driver never loses its required daemon."
+LangString AudioHubUninstallCancelled 1033 "NetworkAudio uninstall cancelled; the App, daemon, and driver remain installed."
+LangString AudioHubDriverRemoveReboot 1033 "Windows has removed the AudioHubVad devices and driver package. Restart Windows to finish unloading the driver.$\r$\n$\r$\nNetworkAudio uninstall will continue. You do not need to run it again after restarting."
+LangString AudioHubDriverRemoveFailed 1033 "Windows could not safely remove the NetworkAudio virtual audio driver.$\r$\n$\r$\n$1$\r$\n$\r$\nThe App and daemon were kept so you can retry."
+LangString AudioHubUserCleanupFailed 1033 "NetworkAudio could not remove this user's background-service lifecycle files. The App was kept so reinstall cannot silently inherit a broken startup state."
 LangString AudioHubGracefulStopTimeout 1033 "The graceful shutdown request did not answer in time; falling back to the exact-path process sweep."
 ; One message used to cover six unrelated failures, which is exactly what made
 ; the 2026-08-16 uninstall report impossible to place. Same fix as the bootstrap
 ; strings above: each site says which step failed.
-LangString AudioHubStopHandshakeSetupFailed 1033 "AudioHub could not prepare the shutdown handshake file. No program files were changed; start the installer again to retry."
-LangString AudioHubStopHandshakeLaunchFailed 1033 "AudioHub could not run the shutdown request as the logged-on user. No program files were changed; start the installer again to retry."
-LangString AudioHubProcessSweepFailed 1033 "An installed AudioHub process is still running and could not be stopped. No program files were changed; start the installer again to retry."
+LangString AudioHubStopHandshakeSetupFailed 1033 "NetworkAudio could not prepare the shutdown handshake file. No program files were changed; start the installer again to retry."
+LangString AudioHubStopHandshakeLaunchFailed 1033 "NetworkAudio could not run the shutdown request as the logged-on user. No program files were changed; start the installer again to retry."
+LangString AudioHubProcessSweepFailed 1033 "An installed NetworkAudio process is still running and could not be stopped. No program files were changed; start the installer again to retry."
 ; Four different things can go wrong here and they used to share one message,
 ; which made a real failure report (2026-08-16) impossible to place: the text
 ; said the service could not be registered, when in fact it had been and only
 ; the answer was lost. Each path now names itself.
-LangString AudioHubBootstrapFailed 1033 "AudioHub was copied, but its background service could not be registered and started. Installation stopped instead of reporting a partial setup."
-LangString AudioHubBootstrapNoHandoff 1033 "AudioHub was copied, but the installer could not hand the setup step to your user account. Installation stopped instead of reporting a partial setup."
-LangString AudioHubBootstrapNoLaunch 1033 "AudioHub was copied, but it could not be started to finish setup. Installation stopped instead of reporting a partial setup."
-LangString AudioHubBootstrapTimeout 1033 "AudioHub was copied and started, but it did not report the result of registering its background service within 30 seconds. Installation stopped instead of reporting a partial setup. Check app.log in %APPDATA%\AudioHub, then run the installer again."
-LangString AudioHubInstallDirRejected 1033 "AudioHub can only use its dedicated Program Files directory. The selected or existing directory is unsafe, redirected, or belongs to another product."
+LangString AudioHubBootstrapFailed 1033 "NetworkAudio was copied, but its background service could not be registered and started. Installation stopped instead of reporting a partial setup."
+LangString AudioHubBootstrapNoHandoff 1033 "NetworkAudio was copied, but the installer could not hand the setup step to your user account. Installation stopped instead of reporting a partial setup."
+LangString AudioHubBootstrapNoLaunch 1033 "NetworkAudio was copied, but it could not be started to finish setup. Installation stopped instead of reporting a partial setup."
+LangString AudioHubBootstrapTimeout 1033 "NetworkAudio was copied and started, but it did not report the result of registering its background service within 30 seconds. Installation stopped instead of reporting a partial setup. Check app.log in %APPDATA%\AudioHub, then run the installer again."
+LangString AudioHubInstallDirRejected 1033 "NetworkAudio can only use its dedicated Program Files directory. The selected or existing directory is unsafe, redirected, or belongs to another product."
 
 ; Keep non-trivial PowerShell in a real UTF-8 script. Passing nested quoted
 ; source through NSIS -> CreateProcess -> powershell.exe -Command strips the
@@ -48,7 +48,7 @@ LangString AudioHubInstallDirRejected 1033 "AudioHub can only use its dedicated 
 
 !macro AudioHubValidateInstallDirectory
   ; Tauri's maintenance/update page can retain its internal placeholder in
-  ; fully silent mode. AudioHub is intentionally non-relocatable: resolve the
+  ; fully silent mode. NetworkAudio is intentionally non-relocatable: resolve the
   ; runtime target to the one supported per-machine location before touching
   ; any directory, regardless of a UI or `/D` selection.
   StrCpy $INSTDIR "$PROGRAMFILES64\${PRODUCTNAME}"
@@ -182,9 +182,9 @@ audiohub_upgrade_stop_done:
   ; The daemon owns every inbound socket. Keep the exception tied to its exact
   ; Program Files image and trusted network profiles, and make upgrades
   ; idempotent by replacing the stable rule name.
-  nsExec::ExecToLog '"$SYSDIR\netsh.exe" advfirewall firewall delete rule name="AudioHub daemon (Domain, Private)"'
+  nsExec::ExecToLog '"$SYSDIR\netsh.exe" advfirewall firewall delete rule name="NetworkAudio daemon (Domain, Private)"'
   Pop $0
-  nsExec::ExecToLog '"$SYSDIR\netsh.exe" advfirewall firewall add rule name="AudioHub daemon (Domain, Private)" dir=in action=allow program="$INSTDIR\audiohubd.exe" enable=yes profile=domain,private'
+  nsExec::ExecToLog '"$SYSDIR\netsh.exe" advfirewall firewall add rule name="NetworkAudio daemon (Domain, Private)" dir=in action=allow program="$INSTDIR\audiohubd.exe" enable=yes profile=domain,private'
   Pop $0
 
   ; Make the privilege boundary true even if the user chose a custom folder:
@@ -217,7 +217,7 @@ audiohub_upgrade_stop_done:
     Abort
   ${EndIf}
 
-  ; Drop back to the interactive user's token. AudioHub performs the per-user
+  ; Drop back to the interactive user's token. NetworkAudio performs the per-user
   ; marker and Scheduled Task transaction itself, then exits while its daemon
   ; remains in that user's audio session. Fresh install defaults autostart on;
   ; upgrades preserve marker+missing-task as an explicit opt-out. RunAsUser is
@@ -271,7 +271,7 @@ audiohub_bootstrap_done:
 !macroend
 
 !macro NSIS_HOOK_PREUNINSTALL
-  ; AudioHub is deliberately non-relocatable. NSIS's documented waitable
+  ; NetworkAudio is deliberately non-relocatable. NSIS's documented waitable
   ; uninstaller form passes `_?=<install-dir>` and can preserve an equivalent
   ; spelling (including a trailing slash). Resolve it to the one canonical
   ; location before *any* lifecycle check or mutation instead of rejecting a
@@ -460,7 +460,7 @@ audiohub_cleanup_done:
       Abort
     ${EndIf}
   ${EndIf}
-  nsExec::ExecToLog '"$SYSDIR\netsh.exe" advfirewall firewall delete rule name="AudioHub daemon (Domain, Private)"'
+  nsExec::ExecToLog '"$SYSDIR\netsh.exe" advfirewall firewall delete rule name="NetworkAudio daemon (Domain, Private)"'
   Pop $0
   SetOutPath "$TEMP"
 audiohub_preuninstall_done:
@@ -473,7 +473,7 @@ audiohub_preuninstall_done:
   ; ended up there outlives the uninstall, and the next install then hits
   ; ValidateInstallDir's "non-empty but not a registered installation" and
   ; stops — a product that will neither install nor say which file is the
-  ; problem. Since the directory is exclusively AudioHub's, uninstall owns
+  ; problem. Since the directory is exclusively NetworkAudio's, uninstall owns
   ; clearing it.
   ;
   ; Runs after NSIS has removed its own files, so this is normally a no-op that

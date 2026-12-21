@@ -1,7 +1,7 @@
-//! Validation of AudioHub's per-user macOS LaunchAgent contract.
+//! Validation of NetworkAudio's per-user macOS LaunchAgent contract.
 //!
 //! A plist on disk is only evidence that a registration exists.  It is not a
-//! trustworthy echo of the payload AudioHub wrote: another build or a manual
+//! trustworthy echo of the payload NetworkAudio wrote: another build or a manual
 //! edit can preserve the App path while changing how or when launchd starts it.
 
 use std::path::{Path, PathBuf};
@@ -13,7 +13,7 @@ use quick_xml::Reader;
 pub struct MacLaunchAgentInspection {
     /// The App argument in the sole `ProgramArguments` array, when unambiguous.
     pub target: Option<String>,
-    /// Every field in AudioHub's fixed LaunchAgent contract matches exactly.
+    /// Every field in NetworkAudio's fixed LaunchAgent contract matches exactly.
     pub current: bool,
 }
 
@@ -204,7 +204,7 @@ fn canonical_or_original(path: &Path) -> PathBuf {
     std::fs::canonicalize(path).unwrap_or_else(|_| path.to_path_buf())
 }
 
-/// Validate an XML LaunchAgent plist against AudioHub's complete contract.
+/// Validate an XML LaunchAgent plist against NetworkAudio's complete contract.
 ///
 /// `expected_app == None` is useful when a bare daemon can still report an
 /// orphaned registration: the target is extracted, but `current` is always
@@ -302,8 +302,8 @@ pub fn inspect_macos_launch_agent_plist(
 mod tests {
     use super::*;
 
-    const LABEL: &str = "com.audiohub.app.autostart";
-    const APP: &str = "/Applications/AudioHub.app";
+    const LABEL: &str = "com.gambleguy.networkaudio.autostart";
+    const APP: &str = "/Applications/NetworkAudio.app";
 
     fn valid() -> String {
         format!(
@@ -421,14 +421,14 @@ mod tests {
 
     #[test]
     fn xml_entities_are_decoded_before_exact_comparison() {
-        let body = valid().replace(APP, "/Users/a&amp;b/AudioHub.app");
+        let body = valid().replace(APP, "/Users/a&amp;b/NetworkAudio.app");
         let result = inspect_macos_launch_agent_plist(
             &body,
             LABEL,
-            Some(Path::new("/Users/a&b/AudioHub.app")),
+            Some(Path::new("/Users/a&b/NetworkAudio.app")),
         );
         assert!(result.current, "{result:?}");
-        assert_eq!(result.target.as_deref(), Some("/Users/a&b/AudioHub.app"));
+        assert_eq!(result.target.as_deref(), Some("/Users/a&b/NetworkAudio.app"));
     }
 
     #[test]

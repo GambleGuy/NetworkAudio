@@ -21,10 +21,10 @@
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 
-BUNDLE="$ROOT/app/src-tauri/target/release/bundle/macos/AudioHub.app"
+BUNDLE="$ROOT/app/src-tauri/target/release/bundle/macos/NetworkAudio.app"
 
 # 防线：绝不重签一个**正在运行**的映像。
-# 2026-08-01 事故就是这么来的 —— 重签正在运行的 AudioHub.app，替换了运行中进程的
+# 2026-08-01 事故就是这么来的 —— 重签正在运行的 NetworkAudio.app，替换了运行中进程的
 # 磁盘映像与代码身份，其「本地网络」TCC 授权随即失配，daemon 从此连不上对端，
 # 日志却只刷 `No route to host`（macOS 用伪造的 EHOSTUNREACH 掩盖权限拒绝）。
 # 必须早于第一次 codesign —— codesign 是就地改写，写下去就晚了。
@@ -106,9 +106,9 @@ if [[ -d "$BUNDLE" ]]; then
   (( signed++ ))
   sign_one "$BUNDLE/Contents/MacOS/audiohub"     com.audiohub.cli || exit 1
   (( signed++ ))
-  sign_one "$BUNDLE/Contents/MacOS/audiohub-app" com.audiohub.app || exit 1
+  sign_one "$BUNDLE/Contents/MacOS/audiohub-app" com.gambleguy.networkaudio || exit 1
   (( signed++ ))
-  bundle_args=(--force --sign "$IDENTITY" --identifier com.audiohub.app)
+  bundle_args=(--force --sign "$IDENTITY" --identifier com.gambleguy.networkaudio)
   if [[ "$IDENTITY" == Developer\ ID\ Application:* ]]; then
     bundle_args+=(--options runtime --timestamp)
   fi

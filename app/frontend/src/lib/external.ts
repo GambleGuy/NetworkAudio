@@ -21,53 +21,53 @@ import { tauriInvoke, isTauri } from '../ipc/endpoint';
 // ⚠ 每一条都指向**具体章节**。界面上已经不再解释任何功能（用户 2026-08-10 裁定
 // 「为了简化而简化」，见 docs/plan.md §3.1），所以一个落在页顶、要用户自己往下
 // 找的链接等于没有把话说完。锚点由 GitHub 从标题生成，改标题就要改这里。
-const WIKI_BASE = 'https://github.com/Tularity/AudioHub/wiki';
+const WIKI_BASE = 'https://github.com/GambleGuy/NetworkAudio/blob/main/wiki';
 
 export const WIKI = {
-  home: WIKI_BASE,
+  home: 'https://github.com/GambleGuy/NetworkAudio/tree/main/wiki',
 
   // —— 运行模式
-  modes: `${WIKI_BASE}/Operating-Modes`,
-  modeB: `${WIKI_BASE}/Operating-Modes#mode-b--virtual-devices`,
-  bridge: `${WIKI_BASE}/Operating-Modes#bridging-to-a-third-party-virtual-cable`,
-  captureSource: `${WIKI_BASE}/Operating-Modes#mode-a--driverless`,
+  modes: `${WIKI_BASE}/Operating-Modes.md`,
+  modeB: `${WIKI_BASE}/Operating-Modes.md#mode-b--virtual-devices`,
+  bridge: `${WIKI_BASE}/Operating-Modes.md#bridging-to-a-third-party-virtual-cable`,
+  captureSource: `${WIKI_BASE}/Operating-Modes.md#mode-a--driverless`,
 
   // —— 连通方式
-  transport: `${WIKI_BASE}/Transport-Tiers`,
-  tunnel: `${WIKI_BASE}/Transport-Tiers#the-tunnel-address`,
-  degraded: `${WIKI_BASE}/Transport-Tiers#what-degradation-costs`,
+  transport: `${WIKI_BASE}/Transport-Tiers.md`,
+  tunnel: `${WIKI_BASE}/Transport-Tiers.md#the-tunnel-address`,
+  degraded: `${WIKI_BASE}/Transport-Tiers.md#what-degradation-costs`,
 
   // —— 音质与延迟
-  qualityLadder: `${WIKI_BASE}/Audio-Quality#the-ladder`,
-  latencyTarget: `${WIKI_BASE}/Latency#the-latency-setting-is-a-target-not-a-limit`,
+  qualityLadder: `${WIKI_BASE}/Audio-Quality.md#the-ladder`,
+  latencyTarget: `${WIKI_BASE}/Latency.md#the-latency-setting-is-a-target-not-a-limit`,
 
   // —— 音量
-  volumeModes: `${WIKI_BASE}/Volume#volume-in-each-mode`,
+  volumeModes: `${WIKI_BASE}/Volume.md#volume-in-each-mode`,
 
   // —— 平台
-  permissions: `${WIKI_BASE}/First-Run#the-permission-gate`,
-  deviceNaming: `${WIKI_BASE}/Platform-Notes#device-naming`,
+  permissions: `${WIKI_BASE}/First-Run.md#the-permission-gate`,
+  deviceNaming: `${WIKI_BASE}/Platform-Notes.md#device-naming`,
 
   // —— 发现与配对
-  discovery: `${WIKI_BASE}/Discovery-and-Pairing`,
-  announce: `${WIKI_BASE}/Discovery-and-Pairing#what-the-broadcast-contains`,
-  fingerprint: `${WIKI_BASE}/Discovery-and-Pairing#fingerprints`,
-  ports: `${WIKI_BASE}/Discovery-and-Pairing#ports`,
-  unpair: `${WIKI_BASE}/Discovery-and-Pairing#unpairing`,
+  discovery: `${WIKI_BASE}/Discovery-and-Pairing.md`,
+  announce: `${WIKI_BASE}/Discovery-and-Pairing.md#what-the-broadcast-contains`,
+  fingerprint: `${WIKI_BASE}/Discovery-and-Pairing.md#fingerprints`,
+  ports: `${WIKI_BASE}/Discovery-and-Pairing.md#ports`,
+  unpair: `${WIKI_BASE}/Discovery-and-Pairing.md#unpairing`,
 
   // —— 共享协议（外部来源接入；仅共享模式）
-  shareProtocols: `${WIKI_BASE}/Share-Protocols`,
-  airplay: `${WIKI_BASE}/Share-Protocols#airplay`,
+  shareProtocols: `${WIKI_BASE}/Share-Protocols.md`,
+  airplay: `${WIKI_BASE}/Share-Protocols.md#airplay`,
 
   // —— 网页访问
-  web: `${WIKI_BASE}/Web-Access`,
-  webLocalOnly: `${WIKI_BASE}/Web-Access#why-local-only-is-locked`,
+  web: `${WIKI_BASE}/Web-Access.md`,
+  webLocalOnly: `${WIKI_BASE}/Web-Access.md#why-local-only-is-locked`,
 
   // —— 其余开关
-  startup: `${WIKI_BASE}/Settings-Reference#startup-at-login`,
-  shortcuts: `${WIKI_BASE}/Settings-Reference#keyboard-shortcuts`,
-  deviceOptions: `${WIKI_BASE}/Settings-Reference#virtual-device-options`,
-  paths: `${WIKI_BASE}/Settings-Reference#paths`,
+  startup: `${WIKI_BASE}/Settings-Reference.md#startup-at-login`,
+  shortcuts: `${WIKI_BASE}/Settings-Reference.md#keyboard-shortcuts`,
+  deviceOptions: `${WIKI_BASE}/Settings-Reference.md#virtual-device-options`,
+  paths: `${WIKI_BASE}/Settings-Reference.md#paths`,
 } as const;
 
 export async function openExternal(url: string): Promise<boolean> {

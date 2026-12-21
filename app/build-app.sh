@@ -1,12 +1,12 @@
 #!/bin/zsh
-# Build the distributable macOS AudioHub.app (spec-app.md §2).
+# Build the distributable macOS NetworkAudio.app (spec-app.md §2).
 #   0) verify provisioned npm dependencies + Vite build
 #      (app/frontend -> app/ui, what Tauri embeds)
 #   1) build audiohubd + internal CLI
 #   2) build/sign the HAL driver and its privileged component package
 #   3) icons: make-icons.py -> sips/iconutil -> icon.icns   (system tools only)
 #   4) stage both Rust sidecars and run cargo tauri build --bundles app
-#   5) verify the bundle, then assemble the AudioHub.pkg and final DMG
+#   5) verify the bundle, then assemble the NetworkAudio.pkg and final DMG
 #
 # Without release identities this is a development build: it is locally signed
 # (or ad-hoc) and not notarised. AUDIOHUB_RELEASE=1 fails closed unless the
@@ -67,7 +67,7 @@ else
   # absence is announced rather than swallowed.
   if [[ -x /usr/bin/lockf ]]; then
     /usr/bin/lockf -s -t 0 8 \
-      || die "another macOS AudioHub build is already running"
+      || die "another macOS NetworkAudio build is already running"
     export AUDIOHUB_MACOS_BUILD_LOCK_PATH="$BUILD_LOCK"
   else
     print -ru2 -- "[audiohub] WARNING: /usr/bin/lockf is missing on this host; \
@@ -191,7 +191,7 @@ cargo tauri --version >/dev/null 2>&1 \
   || die "cargo-tauri is not provisioned; install tauri-cli 2.x before BuildOnly"
 ( cd "$TAURI_DIR" && cargo tauri build --bundles app )
 
-BUNDLE="$TAURI_DIR/target/release/bundle/macos/AudioHub.app"
+BUNDLE="$TAURI_DIR/target/release/bundle/macos/NetworkAudio.app"
 [[ -d "$BUNDLE" ]] || die "bundle not found at $BUNDLE"
 
 # The generated component package is copied only after Tauri has assembled the
@@ -202,7 +202,7 @@ BUNDLE="$TAURI_DIR/target/release/bundle/macos/AudioHub.app"
 mkdir -p "$BUNDLE/Contents/Resources/installer"
 /usr/bin/ditto "$DRIVER_PKG" "$BUNDLE/Contents/Resources/installer/AudioHubDriver.pkg"
 cmp -s "$DRIVER_PKG" "$BUNDLE/Contents/Resources/installer/AudioHubDriver.pkg" \
-  || die "embedded driver package differs from the package compiled into AudioHub"
+  || die "embedded driver package differs from the package compiled into NetworkAudio"
 /usr/bin/install -m 0555 "$DAEMON_INSTALLER" \
   "$BUNDLE/Contents/Resources/installer/install-daemon.sh"
 cmp -s "$DAEMON_INSTALLER" "$BUNDLE/Contents/Resources/installer/install-daemon.sh" \
@@ -235,12 +235,12 @@ elif [[ -z "${AUDIOHUB_SIGN_IDENTITY:-}" ]]; then
 fi
 zsh "$APP_DIR/../scripts/sign-dev.sh" || die "signing failed"
 codesign --verify --deep --strict --verbose=2 "$BUNDLE" \
-  || die "final AudioHub.app signature verification failed"
+  || die "final NetworkAudio.app signature verification failed"
 
 step "5/5 verify bundle"
 # The app executable is named after the crate's bin (audiohub-app), NOT after
 # productName — and the volume is case-insensitive, so a naive
-# Contents/MacOS/AudioHub check silently resolves to the daemon sidecar
+# Contents/MacOS/NetworkAudio check silently resolves to the daemon sidecar
 # instead. Read the name out of Info.plist and prove the two are distinct files.
 PLIST="$BUNDLE/Contents/Info.plist"
 [[ -f "$PLIST" ]] || die "no Info.plist in $BUNDLE"
@@ -279,10 +279,10 @@ done
   || die "daemon installer is missing from the App bundle"
 [[ -f "$BUNDLE/Contents/Resources/icon.icns" ]] || die "icon.icns not in the bundle"
 LICENSES="$BUNDLE/Contents/Resources/licenses"
-cmp -s "$ROOT/LICENSE" "$LICENSES/AudioHub-LICENSE.txt" \
-  || die "AudioHub license is missing or changed in the bundle"
-cmp -s "$ROOT/NOTICE.md" "$LICENSES/AudioHub-NOTICE.md" \
-  || die "AudioHub notices are missing or changed in the bundle"
+cmp -s "$ROOT/LICENSE" "$LICENSES/NetworkAudio-LICENSE.txt" \
+  || die "NetworkAudio license is missing or changed in the bundle"
+cmp -s "$ROOT/NOTICE.md" "$LICENSES/NetworkAudio-NOTICE.md" \
+  || die "NetworkAudio notices are missing or changed in the bundle"
 cmp -s "$ROOT/THIRD-PARTY-LICENSES.html" "$LICENSES/THIRD-PARTY-LICENSES.html" \
   || die "third-party license report is missing or changed in the bundle"
 # The package installs only the App. On first launch, the App validates its
