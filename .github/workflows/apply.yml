@@ -18,7 +18,7 @@ jobs:
       - name: Apply rename
         run: |
           set -euo pipefail
-          base64 -d .bootstrap/rename.b64 | gunzip > /tmp/apply_rename.py
+          gunzip -c .bootstrap/rename.b64 > /tmp/apply_rename.py
           python3 /tmp/apply_rename.py /tmp/wiki-up
           python3 app/src-tauri/icons/make-icons.py
           git rm -r --quiet .bootstrap
