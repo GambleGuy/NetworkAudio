@@ -1532,6 +1532,13 @@ impl MicSource {
         Ok((MicSource::from_rx(rx, rate, frame_ms), cap))
     }
 
+    /// Opens the microphone from the Share-mode input device id (empty = the
+    /// system default). A missing pinned device is an error, never a fallback.
+    pub fn open_on(device_id: &str, frame_ms: u32) -> Result<(MicSource, LiveCapture)> {
+        let (cap, rx, rate) = LiveCapture::start_selected(device_id)?;
+        Ok((MicSource::from_rx(rx, rate, frame_ms), cap))
+    }
+
     /// 从一个已经在跑的采集环造源。速率取自设备，不是假定 48k。
     pub fn from_rx(rx: AudioRx, rate: u32, frame_ms: u32) -> MicSource {
         MicSource {

@@ -1287,6 +1287,18 @@ fn device_watch_loop(inner: Arc<DaemonInner>) {
         inner.dev_in_epoch.load(Ordering::Relaxed),
         inner.dev_out_epoch.load(Ordering::Relaxed),
     );
+    // A pinned Share-mode input is not the system default, so the platform
+    // default-device watchers never fire for it. Poll its presence instead.
+    // Every change bumps the input epoch (capability announcement + closing
+    // peer sessions that lost their input) and asks tx_loop for a microphone
+    // rebuild, which re-acquires the device on its return.
+    const PIN_POLL: Duration = Duration::from_secs(1);
+    let mut next_pin_poll = Instant::now();
+    let mut pin_seen: (String, bool) = {
+        let pin = lk(&inner.settings).share_input_device.clone();
+        let present = pin.is_empty() || audiohub_core::audio::input_device_present(&pin);
+        (pin, present)
+    };
     let mut guards = Vec::new();
     for (kind, label) in [(DeviceKind::Input, "input"), (DeviceKind::Output, "output")] {
         let i = inner.clone();
@@ -1313,6 +1325,21 @@ fn device_watch_loop(inner: Arc<DaemonInner>) {
             // The platform callback remains non-blocking: endpoint discovery
             // and encrypted fan-out happen here on the watcher owner thread.
             conn::announce_audio_capabilities(&inner);
+        }
+        if Instant::now() >= next_pin_poll {
+            next_pin_poll = Instant::now() + PIN_POLL;
+            let pin = lk(&inner.settings).share_input_device.clone();
+            let present = pin.is_empty() || audiohub_core::audio::input_device_present(&pin);
+            if pin != pin_seen.0 || present != pin_seen.1 {
+                dlog!(
+                    "[audiohubd] pinned Share input changed: {:?} -> {:?} (present={present})",
+                    pin_seen.0,
+                    pin
+                );
+                pin_seen = (pin, present);
+                inner.dev_in_epoch.fetch_add(1, Ordering::Relaxed);
+                inner.mic_rebuild_req.fetch_add(1, Ordering::Release);
+            }
         }
     }
     drop(guards); // unregisters

@@ -1990,6 +1990,13 @@ fn every_writable_setting_key_is_really_honoured() {
                 .cloned()
                 .unwrap_or(Value::Null)
         }),
+        // Empty is the only always-valid value here: a newly pinned device
+        // must be connected, and the test node has no real input device.
+        ("share_input_device", json!(""), &|v: &Value| {
+            v.get("share_input_device")
+                .cloned()
+                .unwrap_or(Value::Null)
+        }),
     ];
     for key in audiohub_ipc::SETTINGS_WRITABLE_KEYS {
         // plan M9「开机自启」是这张表上唯一一个**没有存盘副本**的键：注册项本身

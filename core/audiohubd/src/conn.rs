@@ -550,7 +550,7 @@ fn register_conn(
     let _ = conn.send_msg(&SessionMsg::ModeState {
         mode: haldev::effective_mode(inner).as_str().to_string(),
     });
-    let _ = conn.send_msg(&local_audio_capabilities_msg());
+    let _ = conn.send_msg(&local_audio_capabilities_msg(inner));
     let observation = lk(&inner.native_output).clone();
     let _ = conn.send_msg(&SessionMsg::NativeOutputCapabilities { observation: observation.clone() });
     let _ = conn.send_msg(&SessionMsg::SpatialOutputCapabilities {
@@ -579,9 +579,23 @@ fn register_conn(
     Some(conn)
 }
 
-fn local_audio_capabilities_msg() -> SessionMsg {
-    let presence = audiohub_core::audio::default_device_presence();
-    audio_capabilities_msg(presence)
+fn local_audio_capabilities_msg(inner: &Arc<DaemonInner>) -> SessionMsg {
+    audio_capabilities_msg(local_audio_presence(inner))
+}
+
+/// What this machine can provide right now. In Share mode a pinned input
+/// replaces the system default: while the pinned device is gone the microphone
+/// is reported absent even if a default microphone exists. The daemon never
+/// falls back to another input behind the user's back.
+pub(crate) fn local_audio_presence(
+    inner: &Arc<DaemonInner>,
+) -> audiohub_core::audio::DefaultDevicePresence {
+    let mut presence = audiohub_core::audio::default_device_presence();
+    let pin = lk(&inner.settings).share_input_device.clone();
+    if !pin.is_empty() {
+        presence.input = audiohub_core::audio::input_device_present(&pin);
+    }
+    presence
 }
 
 fn audio_capabilities_msg(presence: audiohub_core::audio::DefaultDevicePresence) -> SessionMsg {
@@ -741,7 +755,7 @@ fn endpoint_epoch_still_current_at_commit(
 /// changes. Discovery happens once per fan-out and sends happen after the state
 /// lock is released, so a slow peer cannot block connection bookkeeping.
 pub(crate) fn announce_audio_capabilities(inner: &Arc<DaemonInner>) {
-    let presence = audiohub_core::audio::default_device_presence();
+    let presence = local_audio_presence(inner);
     close_peer_sessions_missing_local_endpoints(inner, presence);
     let msg = audio_capabilities_msg(presence);
     let conns: Vec<_> = lk(&inner.state)
@@ -2115,7 +2129,7 @@ fn handle_remote_open(
         // disappearance between "present" and sampling the guard from being
         // accidentally blessed as part of the newer generation.
         let before = endpoint.map(|e| e.epoch(inner));
-        let presence = audiohub_core::audio::default_device_presence();
+        let presence = local_audio_presence(inner);
         let after = endpoint.map(|e| e.epoch(inner));
         if before != after {
             continue;

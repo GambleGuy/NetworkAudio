@@ -165,6 +165,19 @@ pub(crate) struct StoredSettings {
     /// Additive field: no settings-version bump.
     #[serde(default = "present_physical_devices_by_default")]
     pub present_physical_devices: bool,
+    /// Share mode: the input device this machine offers to peers. Empty means
+    /// the system default (the original behaviour). Otherwise the device id —
+    /// the UID on macOS, the name on Windows — see `audio::InputDeviceChoice`.
+    ///
+    /// While the pinned device is absent the microphone is absent too: the
+    /// daemon never falls back to another input. Additive field: no
+    /// settings-version bump, and absent reads as the system default.
+    #[serde(default)]
+    pub share_input_device: String,
+    /// Display name of the pinned device at the time it was chosen. Only used
+    /// to show which device is missing while it is disconnected.
+    #[serde(default)]
+    pub share_input_device_name: String,
 }
 
 fn default_native_locale() -> String {
@@ -231,6 +244,10 @@ impl Default for StoredSettings {
             // already has is presented, never what may be opened, and every
             // doubt still falls back to the virtual look.
             present_physical_devices: present_physical_devices_by_default(),
+            // Empty: keep following the system default microphone until the
+            // user pins a device.
+            share_input_device: String::new(),
+            share_input_device_name: String::new(),
             // **AUTO，不是「最低」**，尽管 plan §5 写的是「默认建议延迟固定取
             // 最低」。理由是行为守恒，不是偏好：
             //
@@ -902,6 +919,31 @@ mod tests {
             !json.contains("\"quality\""),
             "quality 还在 settings.json 里：{json}"
         );
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn share_input_device_defaults_to_system_default_and_survives_the_file() {
+        let dir = tmp("share-input");
+        let fresh = StoredSettings::default();
+        assert_eq!(fresh.share_input_device, "", "fresh installs follow the system default");
+        assert_eq!(fresh.share_input_device_name, "");
+        let want = StoredSettings {
+            share_input_device: "AppleUSBAudioEngine:Focusrite:Scarlett".into(),
+            share_input_device_name: "Scarlett Solo".into(),
+            ..StoredSettings::default()
+        };
+        want.save(&dir).expect("save");
+        assert_eq!(StoredSettings::load(&dir), want);
+        // An older file without the key reads as the system default.
+        std::fs::write(
+            dir.join("settings.json"),
+            br#"{"version":6,"mode":"share","remove_virtual_on_disconnect":false,"mark_offline_devices":true}"#,
+        )
+        .expect("write old");
+        let old = StoredSettings::load(&dir);
+        assert_eq!(old.share_input_device, "");
+        assert_eq!(old.share_input_device_name, "");
         let _ = std::fs::remove_dir_all(&dir);
     }
 

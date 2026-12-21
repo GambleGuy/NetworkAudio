@@ -565,6 +565,9 @@ fn dispatch(inner: &Arc<DaemonInner>, method: &str, params: &Value) -> Result<Va
                 json!({})
             }
             methods::SETTINGS_GET => serde_json::to_value(settings_view(inner))?,
+            methods::DEVICES_INPUTS_LIST => {
+                serde_json::to_value(audiohub_core::audio::list_input_device_choices())?
+            }
             methods::SETTINGS_SET => {
                 let _settings_write = lk(&inner.settings_write_lock);
                 // Validate every AirPlay value before touching either the
@@ -663,7 +666,38 @@ fn dispatch(inner: &Arc<DaemonInner>, method: &str, params: &Value) -> Result<Va
                 if let Some(v) = airplay_name.as_ref() {
                     next.airplay_name = v.clone();
                 }
+                // Share mode: pin an input device, or clear the pin with an
+                // empty string. A newly pinned device must be connected right
+                // now; re-saving the unchanged pin while it is unplugged keeps
+                // it, so a settings write for another field cannot fail.
+                if let Some(v) = params.get("share_input_device") {
+                    let raw = v
+                        .as_str()
+                        .ok_or_else(|| anyhow::anyhow!("share_input_device must be a string"))?;
+                    anyhow::ensure!(
+                        raw.chars().count() <= 512 && !raw.chars().any(char::is_control),
+                        "share_input_device must be at most 512 characters and contain no control characters"
+                    );
+                    let id = raw.trim();
+                    if id.is_empty() {
+                        next.share_input_device.clear();
+                        next.share_input_device_name.clear();
+                    } else {
+                        let choices = audiohub_core::audio::list_input_device_choices();
+                        match choices.into_iter().find(|c| c.id == id) {
+                            Some(hit) => {
+                                next.share_input_device = hit.id;
+                                next.share_input_device_name = hit.name;
+                            }
+                            None if id == current.share_input_device => {}
+                            None => anyhow::bail!(
+                                "share_input_device '{id}' is not a connected input device"
+                            ),
+                        }
+                    }
+                }
                 let changed = next != current;
+                let pin_changed = next.share_input_device != current.share_input_device;
                 // Set only when the MODE moved, which is what drives the §13
                 // transition below. Any other setting changing must not close
                 // anybody's sessions.
@@ -816,6 +850,18 @@ fn dispatch(inner: &Arc<DaemonInner>, method: &str, params: &Value) -> Result<Va
                 // Publish the staged state only after both files are durable.
                 *lk(&inner.settings) = next;
                 drop(_mode_volume_order);
+                if pin_changed {
+                    // The pinned input feeds capability and presence state: bump
+                    // the input epoch (the device watcher re-announces and closes
+                    // peer sessions that lost their input) and ask tx_loop to
+                    // rebuild the microphone source from the new device.
+                    inner
+                        .dev_in_epoch
+                        .fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+                    inner
+                        .mic_rebuild_req
+                        .fetch_add(1, std::sync::atomic::Ordering::Release);
+                }
                 if let Some(want) = announce_target {
                     let now = crate::apply_announce(inner, want);
                     if want && !now {
@@ -1198,6 +1244,21 @@ fn settings_view(inner: &Arc<DaemonInner>) -> DaemonSettings {
         (st.capacity, st.device_count())
     };
     let airplay_live = inner.airplay.live_status();
+    let (share_input_device_name, share_input_device_present) =
+        if s.share_input_device.is_empty() {
+            (None, false)
+        } else {
+            let live = audiohub_core::audio::list_input_device_choices()
+                .into_iter()
+                .find(|c| c.id == s.share_input_device);
+            match live {
+                Some(hit) => (Some(hit.name), true),
+                None => (
+                    Some(s.share_input_device_name.clone()).filter(|n| !n.is_empty()),
+                    false,
+                ),
+            }
+        };
     DaemonSettings {
         mode: s.mode,
         effective_mode: haldev::effective_mode(inner),
@@ -1240,6 +1301,9 @@ fn settings_view(inner: &Arc<DaemonInner>) -> DaemonSettings {
         hal_used: used as u8,
         share_device_facts: s.share_device_facts,
         present_physical_devices: s.present_physical_devices,
+        share_input_device: s.share_input_device.clone(),
+        share_input_device_name,
+        share_input_device_present,
         // 报的是**生效值**（与 daemon.status 的 name 同一个），不是存盘的覆盖：
         // `AUDIOHUB_NAME` 生效时两者不一样，而界面显示的必须是这台机器现在真的
         // 叫什么。「用户存过什么」由下面那个 source 区分。

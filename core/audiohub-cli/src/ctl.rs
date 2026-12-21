@@ -266,6 +266,11 @@ pub enum CtlCmd {
         /// virtual-device list when the peer shares it (design §5.3)
         #[arg(long)]
         present_physical_devices: Option<bool>,
+        /// Share mode: pin an input device by its id (listed by the App, or
+        /// `{ id, name }` from `devices.inputs.list`). An empty value follows
+        /// the system default microphone again.
+        #[arg(long)]
+        share_input_device: Option<String>,
     },
     /// plan §15：某一台对端、某一个方向的延迟与音质档。
     ///
@@ -816,8 +821,12 @@ fn request_for(cmd: &CtlCmd) -> Result<(&'static str, Value)> {
             name,
             share_device_facts,
             present_physical_devices,
+            share_input_device,
         } => {
             let mut p = serde_json::Map::new();
+            if let Some(v) = share_input_device {
+                p.insert("share_input_device".into(), json!(v));
+            }
             if let Some(v) = share_device_facts {
                 p.insert("share_device_facts".into(), json!(v));
             }
@@ -1716,6 +1725,13 @@ mod tests {
                 "present_physical_devices",
                 "--present-physical-devices=false",
                 json!(false),
+            ),
+            // Empty is the only always-valid value here: a pinned device must
+            // be connected when it is written, and the test node has no input.
+            (
+                "share_input_device",
+                "--share-input-device=",
+                json!(""),
             ),
         ];
         for key in audiohub_ipc::SETTINGS_WRITABLE_KEYS {

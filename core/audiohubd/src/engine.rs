@@ -1625,9 +1625,17 @@ fn build_source(
             FRAME_MS as u32,
         ))),
         SourceSpec::Mic => {
+            // Share-mode pin: empty follows the system default. A pinned
+            // device that is gone fails the build instead of falling back.
+            let pin = lk(&inner.settings).share_input_device.clone();
             // cpal 流留在**这条**线程上；跨线程走的只有 `AudioRx`。
-            let (src, cap) =
-                MicSource::open(FRAME_MS as u32).context("start microphone capture")?;
+            let (src, cap) = MicSource::open_on(&pin, FRAME_MS as u32).with_context(|| {
+                if pin.is_empty() {
+                    "start microphone capture".to_string()
+                } else {
+                    format!("start microphone capture from pinned input {pin:?}")
+                }
+            })?;
             caps.insert((spec.clone(), gen), cap);
             Src::Frame(Box::new(src))
         }

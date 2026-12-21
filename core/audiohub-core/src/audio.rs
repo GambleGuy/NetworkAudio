@@ -377,6 +377,53 @@ pub fn list_input_devices() -> Vec<String> {
     list_names(DeviceKind::Input)
 }
 
+/// One input device the user can pin in Share mode.
+///
+/// `id` is the stable handle: the UID where the platform has one (macOS), the
+/// display name otherwise (Windows). `name` is for display only.
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
+pub struct InputDeviceChoice {
+    pub id: String,
+    pub name: String,
+}
+
+/// Every input device that can be pinned in Share mode, in enumeration order.
+/// Like the name listings this only reads properties and never opens a device.
+pub fn list_input_device_choices() -> Vec<InputDeviceChoice> {
+    #[cfg(feature = "fake-audio")]
+    if let Some(world) = fake::active() {
+        return choices_from_entries(world.list_detailed());
+    }
+    choices_from_entries(list_devices_detailed())
+}
+
+fn choices_from_entries(entries: Vec<DeviceEntry>) -> Vec<InputDeviceChoice> {
+    let mut out: Vec<InputDeviceChoice> = Vec::new();
+    for entry in entries {
+        if !entry.is_input {
+            continue;
+        }
+        let id = entry.uid.clone().unwrap_or_else(|| entry.name.clone());
+        if id.is_empty() || out.iter().any(|c| c.id == id) {
+            continue;
+        }
+        out.push(InputDeviceChoice {
+            id,
+            name: entry.name,
+        });
+    }
+    out
+}
+
+/// Whether the input device a Share-mode pin names is present right now. An
+/// empty id means "system default" and asks the ordinary default endpoint.
+pub fn input_device_present(id: &str) -> bool {
+    if id.is_empty() {
+        return default_device_presence().input;
+    }
+    list_input_device_choices().iter().any(|c| c.id == id)
+}
+
 /// Every device with its UID and AudioObjectID, raw enumeration order,
 /// duplicates kept. Like the name listings this only reads properties, so it
 /// never opens a unit and never trips a permission prompt.
@@ -3109,6 +3156,34 @@ impl LiveCapture {
         let (device, resolved) = find_device_by_uid(DeviceKind::Input, uid)?;
         LiveCapture::on_device(&device)
             .with_context(|| format!("open input device {resolved:?} (UID {uid:?})"))
+    }
+
+    /// Captures from the Share-mode device id: a UID where the platform
+    /// exposes one, the display name otherwise. An empty id opens the system
+    /// default. A missing pinned device is an error, never a fallback.
+    pub fn start_selected(id: &str) -> Result<(LiveCapture, AudioRx, u32)> {
+        if id.is_empty() {
+            return LiveCapture::start();
+        }
+        #[cfg(feature = "fake-audio")]
+        if fake::active().is_some() {
+            let by_uid = list_devices_detailed()
+                .iter()
+                .any(|d| d.is_input && d.uid.as_deref() == Some(id));
+            return if by_uid {
+                LiveCapture::start_on_uid(id)
+            } else {
+                LiveCapture::start_on(id)
+            };
+        }
+        let by_uid = list_devices_detailed()
+            .iter()
+            .any(|d| d.is_input && d.uid.as_deref() == Some(id));
+        if by_uid {
+            LiveCapture::start_on_uid(id)
+        } else {
+            LiveCapture::start_on(id)
+        }
     }
 
     fn on_device(device: &cpal::Device) -> Result<(LiveCapture, AudioRx, u32)> {

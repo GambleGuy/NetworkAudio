@@ -348,6 +348,98 @@ fn fake_default_input_change_rebuilds_mic() {
     assert_no_native_touch(&guard);
 }
 
+/// Share-mode device pin: B serves its chosen input instead of its default,
+/// reports the microphone absent while the device is unplugged (never falling
+/// back to the still-present default), and serves it again when it returns.
+#[test]
+fn fake_share_input_pin_uses_the_chosen_device_and_recovers() {
+    let guard = fake::install(world()).expect("install fake world");
+    let (a, b) = linked();
+
+    let choices = b.ok(methods::DEVICES_INPUTS_LIST, json!({}));
+    let ids: Vec<&str> = choices
+        .as_array()
+        .expect("device list")
+        .iter()
+        .filter_map(|c| c["id"].as_str())
+        .collect();
+    assert!(ids.contains(&MIC1) && ids.contains(&MIC2), "choices: {choices}");
+
+    let view = b.ok(methods::SETTINGS_SET, json!({ "share_input_device": MIC2 }));
+    assert_eq!(view["share_input_device"], json!(MIC2));
+    assert_eq!(view["share_input_device_present"], json!(true));
+    let view = b.ok(methods::SETTINGS_GET, json!({}));
+    assert_eq!(view["share_input_device"], json!(MIC2));
+    assert_eq!(view["share_input_device_name"], json!(MIC2));
+    let err = b
+        .call(methods::SETTINGS_SET, json!({ "share_input_device": "no-such-input" }))
+        .expect_err("a missing device must not be accepted as a new pin");
+    assert!(err.contains("share_input_device"), "{err}");
+
+    // A consumes B's microphone: it must get the pinned 1.5 kHz input, not the
+    // system default 1 kHz one.
+    open_pinned_mic(&a, &b);
+    eventually_within(START_BUDGET, "B's pinned 1.5 kHz input in A's fake sink", || {
+        tone_present(&guard, SPK1, MIC2_HZ)
+    });
+    assert!(!tone_present(&guard, SPK1, MIC1_HZ), "B served its default input while pinned");
+
+    // Unplug the pinned device. The default MIC1 stays present; the microphone
+    // must still go off and the peer session must close.
+    assert_eq!(b.inject(json!({ "action": "remove_device", "uid": MIC2 }))["killed_streams"].as_u64().unwrap_or(0) >= 1, true);
+    eventually_within(RECOVERY_BUDGET, "the pinned input is reported absent", || {
+        b.ok(methods::SETTINGS_GET, json!({}))["share_input_device_present"] == json!(false)
+    });
+    eventually_within(RECOVERY_BUDGET, "the peer session of the missing pinned mic is closed", || {
+        a.recv_session(KIND_MIC).is_none()
+    });
+    // A new open while the pin is missing is refused rather than served by MIC1.
+    let refused = a.call(
+        methods::SESSION_OPEN,
+        json!({
+            "peer": b.fingerprint(), "kind": KIND_MIC, "source": SOURCE_MIC,
+            "monitor": true, "verify_freq": MIC2_HZ
+        }),
+    );
+    assert!(refused.is_err(), "a missing pinned input was served anyway: {refused:?}");
+
+    // Plug it back in: the daemon notices on its own and serves it again.
+    let device = serde_json::to_value(FakeDeviceCfg::input(
+        MIC2,
+        44_100,
+        1,
+        FakeSourceCfg::sine(MIC2_HZ, 0.25),
+    ))
+    .expect("device config");
+    b.inject(json!({ "action": "add_device", "device": device }));
+    eventually_within(RECOVERY_BUDGET, "the pinned input is reported present again", || {
+        b.ok(methods::SETTINGS_GET, json!({}))["share_input_device_present"] == json!(true)
+    });
+    open_pinned_mic(&a, &b);
+    eventually_within(RECOVERY_BUDGET, "the returned pinned input is re-acquired", || {
+        tone_present(&guard, SPK1, MIC2_HZ)
+    });
+
+    // Clearing the pin returns to the system default.
+    let view = b.ok(methods::SETTINGS_SET, json!({ "share_input_device": "" }));
+    assert_eq!(view["share_input_device"], json!(""));
+    assert_eq!(view["share_input_device_present"], json!(false));
+    assert_no_native_touch(&guard);
+    drop(a);
+    drop(b);
+    assert_no_native_touch(&guard);
+}
+
+fn open_pinned_mic(a: &Node, b: &Node) {
+    a.ok(
+        methods::SESSION_OPEN,
+        json!({
+            "peer": b.fingerprint(), "kind": KIND_MIC, "source": SOURCE_MIC,
+            "monitor": true, "verify_freq": MIC2_HZ
+        }),
+    );
+}
+
 /// PR#1: the capture stream dies while the default input is unchanged.
 ///
 /// Product contract: within the recovery budget the microphone source is

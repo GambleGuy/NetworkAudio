@@ -17,6 +17,7 @@
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import { Icon, RawIcon } from '../components/Icon';
 import { BlockTitle, ExtLink, Help, Segmented, SettingRow, Switch } from '../components/Controls';
+import { Select } from '../components/Select';
 import { confirmDialog } from '../components/ConfirmDialog';
 import { openPermissionsSheet } from '../components/PermissionsSheet';
 import { openShortcutSheet } from '../components/ShortcutSheet';
@@ -41,7 +42,7 @@ import { t, joinPhrases } from '../i18n';
 import type { MsgKey } from '../i18n';
 import { getState, useStore } from '../state/store';
 import type { AppState } from '../state/store';
-import type { DaemonSettings, DriverInstallerStatus, DriverInstallResult } from '../ipc/types';
+import type { DaemonSettings, DriverInstallerStatus, DriverInstallResult, InputDeviceChoice } from '../ipc/types';
 import { isTauri, tauriInvoke } from '../ipc/endpoint';
 import {
   MODE_SHARE, MODE_A, MODE_B,
@@ -392,21 +393,64 @@ function ShareOptions({ writing, noSettings, onPush }: {
   onPush: (patch: Partial<DaemonSettings>) => Promise<boolean>;
 }) {
   const ds = useStore((s) => s.daemonSettings);
+  const [inputs, setInputs] = useState<InputDeviceChoice[]>([]);
+
+  // The list is live: plugging a device in must make it selectable without a
+  // page reload. Failure keeps the picker usable with only "System default".
+  useEffect(() => {
+    let alive = true;
+    rpc<InputDeviceChoice[]>('devices.inputs.list', {})
+      .then((list) => { if (alive) setInputs(Array.isArray(list) ? list : []); })
+      .catch(() => { if (alive) setInputs([]); });
+    return () => { alive = false; };
+  }, []);
+
+  const pinned = ds?.share_input_device || '';
+  const options = [
+    { value: '', label: t('settings.share.inputDefault') },
+    ...inputs.map((d) => ({ value: d.id, label: d.name })),
+  ];
+  // A pinned device that is unplugged stays visible so the user can see why
+  // the microphone is off; it is not offered again once it returns.
+  if (pinned && !inputs.some((d) => d.id === pinned)) {
+    const name = ds?.share_input_device_name || pinned;
+    options.push({
+      value: pinned,
+      label: `${name} (${t('settings.share.inputDisconnected')})`,
+    });
+  }
+
   return (
-    <SettingRow
-      title={t('settings.presentation.providerTitle')}
-      note={t('settings.presentation.providerNote')}
-      control={(
-        <Switch
-          testid="settings-share-device-facts"
-          label={t('settings.presentation.providerTitle')}
-          checked={!!(ds && ds.share_device_facts)}
-          pending={writing > 0}
-          disabled={noSettings}
-          onToggle={(want) => void onPush({ share_device_facts: want })}
-        />
-      )}
-    />
+    <>
+      <SettingRow
+        title={t('settings.share.inputTitle')}
+        note={t('settings.share.inputNote')}
+        control={(
+          <Select
+            testid="settings-share-input"
+            label={t('settings.share.inputTitle')}
+            value={pinned}
+            options={options}
+            disabled={noSettings || writing > 0}
+            onChange={(next) => void onPush({ share_input_device: next })}
+          />
+        )}
+      />
+      <SettingRow
+        title={t('settings.presentation.providerTitle')}
+        note={t('settings.presentation.providerNote')}
+        control={(
+          <Switch
+            testid="settings-share-device-facts"
+            label={t('settings.presentation.providerTitle')}
+            checked={!!(ds && ds.share_device_facts)}
+            pending={writing > 0}
+            disabled={noSettings}
+            onToggle={(want) => void onPush({ share_device_facts: want })}
+          />
+        )}
+      />
+    </>
   );
 }
 

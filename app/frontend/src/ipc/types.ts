@@ -900,6 +900,15 @@ export interface DaemonSettings {
    * list when the peer shares it and the driver supports it. Absent reads as off.
    */
   present_physical_devices?: boolean;
+  /**
+   * Share mode: pinned input device id. Empty = system default microphone.
+   * While the pinned device is disconnected the microphone is off.
+   */
+  share_input_device?: string;
+  /** Display name of the pinned device (remembered label while it is away). */
+  share_input_device_name?: string | null;
+  /** Whether the pinned device is connected right now. */
+  share_input_device_present?: boolean;
   /** 原生系统表面使用的已解析语种；仅本地 Tauri App 写入。 */
   native_locale?: 'zh-CN' | 'en-US' | string;
   /**
@@ -977,6 +986,12 @@ export interface DaemonSettings {
 export type DaemonSettingsPatch = Partial<DaemonSettings> & {
   airplay_password?: string;
 };
+
+/// One input device the Share-mode picker can offer (devices.inputs.list).
+export interface InputDeviceChoice {
+  id: string;
+  name: string;
+}
 
 export interface DiscoverResult {
   fingerprint?: string;

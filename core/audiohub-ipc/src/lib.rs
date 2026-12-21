@@ -265,6 +265,9 @@ pub const SETTINGS_WRITABLE_KEYS: &[&str] = &[
     // virtual-device list. Both take effect live, without a restart.
     "share_device_facts",
     "present_physical_devices",
+    // Share mode: pin the input device this machine offers to peers. Empty
+    // clears the pin and follows the system default again.
+    "share_input_device",
 ];
 
 /// Daemon-owned settings, `settings.get` / `settings.set` (spec-m5b §6.1).
@@ -419,6 +422,17 @@ pub struct DaemonSettings {
     /// driver supports it. Writable. Same absent-means-`false` reading.
     #[serde(default)]
     pub present_physical_devices: bool,
+    /// Share mode: the pinned input device id. Empty = system default.
+    #[serde(default)]
+    pub share_input_device: String,
+    /// Display name of the pinned device (the remembered label while it is
+    /// disconnected). `None` when no device is pinned.
+    #[serde(default)]
+    pub share_input_device_name: Option<String>,
+    /// Whether the pinned input device is connected right now. Always `false`
+    /// when no device is pinned.
+    #[serde(default)]
+    pub share_input_device_present: bool,
     /// 这台机器**此刻叫什么**（用户 2026-08-10 第 9 条：本机名称可自定义）。
     ///
     /// 写：空串 = 清除覆盖，回到 `local_hostname()`。读：这里报的是**生效值**，
@@ -1728,6 +1742,8 @@ pub mod methods {
     pub const STATS_SUBSCRIBE: &str = "stats.subscribe";
     pub const SETTINGS_GET: &str = "settings.get";
     pub const SETTINGS_SET: &str = "settings.set";
+    /// Input devices that can be pinned in Share mode: `[{ id, name }]`.
+    pub const DEVICES_INPUTS_LIST: &str = "devices.inputs.list";
     pub const AIRPLAY_SESSIONS_LIST: &str = "airplay.sessions.list";
     pub const AIRPLAY_ARTWORK_GET: &str = "airplay.artwork.get";
     pub const AIRPLAY_TELEMETRY_GET: &str = "airplay.telemetry.get";
