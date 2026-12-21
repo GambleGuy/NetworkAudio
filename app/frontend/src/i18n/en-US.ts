@@ -749,7 +749,7 @@ export const enUS = {
   'settings.about.updateAvailable': 'Version {version} is available',
   'settings.about.updateDownload': 'Download',
   'settings.about.updateInstall': 'Update now',
-  'settings.about.updateInstalling': 'Downloading and installing update…',
+  'settings.about.updateInstalling': 'Downloading update…',
   'settings.about.updateInstallFailed': 'Could not install the update',
   'settings.about.updateFailed': 'Could not check for updates',
   'settings.perm.title': 'Permissions',

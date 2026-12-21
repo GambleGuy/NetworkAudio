@@ -1174,7 +1174,7 @@ export const zhCN = {
   'settings.about.updateAvailable': '有新版本 {version}',
   'settings.about.updateDownload': '下载',
   'settings.about.updateInstall': '立即更新',
-  'settings.about.updateInstalling': '正在下载并安装更新…',
+  'settings.about.updateInstalling': '正在下载更新…',
   'settings.about.updateInstallFailed': '安装更新失败',
   'settings.about.updateFailed': '检查更新失败',
 

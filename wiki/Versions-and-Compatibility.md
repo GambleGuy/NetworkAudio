@@ -1,6 +1,6 @@
 # Versions and Compatibility
 
-**This wiki describes NetworkAudio 1.0.8.**
+**This wiki describes NetworkAudio 1.0.9.**
 
 NetworkAudio is not one program with one version number. It is an app, a background
 audio service, a driver on each platform, and two machines talking to each
@@ -17,7 +17,7 @@ loud refusal is the design.
 
 ## Where the app shows its version
 
-**Settings › About** shows `Version 1.0.8`. That number comes from the app's own
+**Settings › About** shows `Version 1.0.9`. That number comes from the app's own
 build. If it is not available the card shows `—` rather than inventing a
 plausible number, so a dash is the honest answer and not a bug.
 
@@ -36,7 +36,7 @@ step, so they can — which is what the IPC check is there to catch.
 
 ## The four contracts
 
-| Contract | Between | 1.0.8 | What a mismatch looks like |
+| Contract | Between | 1.0.9 | What a mismatch looks like |
 |---|---|---|---|
 | **IPC** | app ↔ audio service, on this machine | 7 | the interface refuses to connect at all |
 | **Peer control protocol** | this machine ↔ the other machine | 5 | the connection is refused; the pairing survives |
@@ -154,7 +154,7 @@ See [Settings Reference](Settings-Reference.md#paths) for what else lives there.
 
 ---
 
-## Mode B on Windows is not reachable in 1.0.8
+## Mode B on Windows is not reachable in 1.0.9
 
 The Windows installer contains the driver files and **does not install them**. It
 never imports a certificate and never enables test signing. The `AudioHubVad`
@@ -171,7 +171,7 @@ from the driver. Details in [Virtual Driver](Virtual-Driver.md#on-windows-this-w
 
 ---
 
-## Neither 1.0.8 build is signed for distribution
+## Neither 1.0.9 build is signed for distribution
 
 The macOS `.dmg` is ad-hoc signed and not notarised. The Windows installer is
 unsigned. Gatekeeper and SmartScreen will each block their platform's build until

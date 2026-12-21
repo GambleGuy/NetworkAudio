@@ -35,6 +35,10 @@ LangString AudioHubBootstrapNoHandoff 1033 "NetworkAudio was copied, but the ins
 LangString AudioHubBootstrapNoLaunch 1033 "NetworkAudio was copied, but it could not be started to finish setup. Installation stopped instead of reporting a partial setup."
 LangString AudioHubBootstrapTimeout 1033 "NetworkAudio was copied and started, but it did not report the result of registering its background service within 30 seconds. Installation stopped instead of reporting a partial setup. Check app.log in %APPDATA%\AudioHub, then run the installer again."
 LangString AudioHubInstallDirRejected 1033 "NetworkAudio can only use its dedicated Program Files directory. The selected or existing directory is unsafe, redirected, or belongs to another product."
+LangString AudioHubUpdateStopping 1033 "Stopping NetworkAudio before replacing its files..."
+LangString AudioHubUpdateInstalling 1033 "Installing NetworkAudio files..."
+LangString AudioHubUpdateFinishing 1033 "Finishing NetworkAudio setup. This can take a few seconds..."
+LangString AudioHubUpdateComplete 1033 "NetworkAudio update complete. Starting the new version..."
 
 ; Keep non-trivial PowerShell in a real UTF-8 script. Passing nested quoted
 ; source through NSIS -> CreateProcess -> powershell.exe -Command strips the
@@ -91,6 +95,7 @@ LangString AudioHubInstallDirRejected 1033 "NetworkAudio can only use its dedica
 !macroend
 
 !macro NSIS_HOOK_PREINSTALL
+  DetailPrint "$(AudioHubUpdateStopping)"
   ; Refuse custom, redirected, shared, or reparse-point directories before any
   ; program file or ACL is changed. The per-machine x64 contract has exactly
   ; one canonical target.
@@ -159,10 +164,12 @@ audiohub_upgrade_stop_wait:
 audiohub_upgrade_stop_done:
   ${EndIf}
   !insertmacro AudioHubStopInstalledProcesses
+  DetailPrint "$(AudioHubUpdateInstalling)"
 !macroend
 
 !macro NSIS_HOOK_POSTINSTALL
   DetailPrint "$(AudioHubDriverPayloadOptIn)"
+  DetailPrint "$(AudioHubUpdateFinishing)"
 
   ; Re-check after Tauri copied the payload and wrote its product registration.
   ; This proves there is still no junction for recursive ACL operations to
@@ -268,6 +275,7 @@ audiohub_bootstrap_wait:
   MessageBox MB_OK|MB_ICONSTOP "$(AudioHubBootstrapTimeout)" /SD IDOK
   Abort
 audiohub_bootstrap_done:
+  DetailPrint "$(AudioHubUpdateComplete)"
 !macroend
 
 !macro NSIS_HOOK_PREUNINSTALL

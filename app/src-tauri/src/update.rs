@@ -13,9 +13,10 @@
 //!   official installer (which closes this process), installs the matching
 //!   daemon version from the new bundle and relaunches the new app with
 //!   `--after-update`; cancellation leaves the running app alone;
-//! * Windows: the NSIS installer is started elevated in silent update mode
-//!   (`/S /UPDATE /R /ARGS --after-update`), which preserves data and drivers,
-//!   runs the existing post-install bootstrap and starts the new app.
+//! * Windows: the NSIS installer is started elevated in passive update mode
+//!   (`/P /UPDATE /R /ARGS --after-update`). Passive mode shows the install
+//!   progress window without asking questions, preserves data and drivers,
+//!   runs the existing post-install bootstrap and starts the new app again.
 
 use std::fs;
 use std::io::Read;
@@ -485,10 +486,12 @@ fn launch_windows_installer(installer: &Path) -> Result<(), String> {
 
     let verb = wide(OsStr::new("runas"));
     let file = wide(installer.as_os_str());
-    // Silent update mode: Tauri's NSIS script stops the old app, preserves
+    // Passive update mode: Tauri's NSIS script shows its installation page
+    // with a progress bar, skips every prompt, stops the old app, preserves
     // user data and the driver, runs post-install bootstrap, and `/R` starts
-    // the new app again as the interactive user.
-    let parameters = wide(OsStr::new("/S /UPDATE /R /ARGS --after-update"));
+    // the new app again as the interactive user. `/P` is required here so
+    // the user sees that the update is still running after the app closes.
+    let parameters = wide(OsStr::new("/P /UPDATE /R /ARGS --after-update"));
     let mut execute = SHELLEXECUTEINFOW {
         cbSize: size_of::<SHELLEXECUTEINFOW>() as u32,
         fMask: SEE_MASK_NOCLOSEPROCESS,

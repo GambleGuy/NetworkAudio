@@ -284,7 +284,7 @@ this project does not have.
 
 What that means in front of you:
 
-- The 1.0.8 installer **stages** the driver package under Program Files. It does
+- The 1.0.9 installer **stages** the driver package under Program Files. It does
   not install it, does not import a certificate, and does not touch test signing
   or your boot policy.
 - **Settings › Mode still shows an Install Driver button, and it will ask for
