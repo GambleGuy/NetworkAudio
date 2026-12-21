@@ -4,7 +4,7 @@
 // compares the running version with the latest published release and offers
 // the matching installer (dmg on macOS, exe on Windows) for download.
 
-export const UPDATES_REPO = 'GambleGuy/AudioHub';
+export const UPDATES_REPO = 'GambleGuy/NetworkAudio';
 export const LATEST_RELEASE_API = `https://api.github.com/repos/${UPDATES_REPO}/releases/latest`;
 export const RELEASES_URL = `https://github.com/${UPDATES_REPO}/releases`;
 

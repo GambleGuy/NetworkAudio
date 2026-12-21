@@ -2,16 +2,22 @@
 
 <img src="assets/logo.png" alt="" width="96">
 
-# AudioHub
+# NetworkAudio
 
 **Share audio devices between machines on a local network.**
 
-[![build](https://img.shields.io/github/actions/workflow/status/Tularity/AudioHub/build.yml?branch=master&style=flat-square)](https://github.com/Tularity/AudioHub/actions/workflows/build.yml)
-[![release](https://img.shields.io/github/v/release/Tularity/AudioHub?style=flat-square)](https://github.com/Tularity/AudioHub/releases)
+[![build](https://img.shields.io/github/actions/workflow/status/GambleGuy/NetworkAudio/build.yml?branch=main&style=flat-square)](https://github.com/GambleGuy/NetworkAudio/actions/workflows/build.yml)
+[![release](https://img.shields.io/github/v/release/GambleGuy/NetworkAudio?style=flat-square)](https://github.com/GambleGuy/NetworkAudio/releases)
 [![license](https://img.shields.io/badge/license-Apache--2.0-blue?style=flat-square)](LICENSE)
 ![platform](https://img.shields.io/badge/platform-macOS%20%7C%20Windows-lightgrey?style=flat-square)
 
 </div>
+
+This is a modified version of [AudioHub](https://github.com/Tularity/AudioHub) by
+Tularity, licensed under Apache License 2.0. Changes: Share-mode input pin with
+re-acquire, Mode A preference persistence, Mac sleep guard while streaming, and
+an in-app update check against this repository's releases. The original
+licence and notices remain in `LICENSE` and `NOTICE.md`.
 
 Pair two computers and each can use the other's default microphone and default
 speaker as if they were its own. No cloud, no relay, no NAT traversal — the two
@@ -29,7 +35,7 @@ Two decisions shape everything else:
 ## Install
 
 Download the installer for your platform from
-[Releases](https://github.com/Tularity/AudioHub/releases).
+[Releases](https://github.com/GambleGuy/NetworkAudio/releases).
 
 > **These builds are not signed for distribution.** The macOS disk image is
 > ad-hoc signed and not notarised; the Windows installer is unsigned and carries

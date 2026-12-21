@@ -5,7 +5,7 @@ import {
 
 const release = {
   tag_name: 'v1.0.4',
-  html_url: 'https://github.com/GambleGuy/AudioHub/releases/tag/v1.0.4',
+  html_url: 'https://github.com/GambleGuy/NetworkAudio/releases/tag/v1.0.4',
   assets: [
     { name: 'AudioHub-1.0.4.dmg', browser_download_url: 'https://example.test/AudioHub-1.0.4.dmg' },
     { name: 'AudioHub_1.0.4_x64-setup.exe', browser_download_url: 'https://example.test/AudioHub_1.0.4_x64-setup.exe' },
@@ -65,7 +65,7 @@ describe('checkForUpdate', () => {
       url: 'https://example.test/AudioHub-1.0.4.dmg',
       releaseUrl: release.html_url,
     });
-    expect(LATEST_RELEASE_API).toContain('GambleGuy/AudioHub');
+    expect(LATEST_RELEASE_API).toContain('GambleGuy/NetworkAudio');
   });
 
   it('falls back to the release page when there is no matching asset', async () => {
