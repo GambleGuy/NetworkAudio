@@ -202,7 +202,7 @@ run over a tunnel *you* provide:
   set the connection method to **Single-link mux**. See
   [the tunnel address](Transport-Tiers.md#the-tunnel-address).
 - On a tunnel that only carries connections one way, set the side that cannot
-  originate to inbound-only — CLI only in 1.0.7, see
+  originate to inbound-only — CLI only in 1.0.8, see
   [`peer-transport`](CLI-Reference.md#peer-transport).
 
 Pairing itself cannot be done over a tunnel. Pair over `IP:port` first.

@@ -19,6 +19,12 @@ fn usage() -> ! {
 }
 
 fn main() {
+    // Hidden helper mode used by power::watch_loop to hold the machine-level
+    // clamshell-sleep flag with crash-safe cleanup (see power.rs).
+    if std::env::args().skip(1).any(|arg| arg == "--clamshell-hold") {
+        audiohubd::power::clamshell_hold_helper();
+        return;
+    }
     let mut port: u16 = 47810;
     let mut ipc_port: u16 = 0;
     // `None` = follow `settings.discovery_announce`, and it is the default
