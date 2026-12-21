@@ -1,6 +1,6 @@
 # Installation
 
-NetworkAudio 1.0.6 ships as a macOS disk image and a Windows installer, both built
+NetworkAudio 1.0.7 ships as a macOS disk image and a Windows installer, both built
 by GitHub Actions and published on the releases page.
 
 **Neither build is signed for distribution.** macOS and Windows will both refuse
@@ -19,10 +19,10 @@ separate driver action you may never need.
 
 | Platform | File | Contains |
 |---|---|---|
-| macOS | `NetworkAudio-1.0.6.dmg` | `Install NetworkAudio.pkg`, `Uninstall NetworkAudio.app`, `Read Me.txt` |
-| Windows | `NetworkAudio_1.0.6_x64-setup.exe` | The app, the service, the CLI, and the driver files (not installed) |
+| macOS | `NetworkAudio-1.0.7.dmg` | `Install NetworkAudio.pkg`, `Uninstall NetworkAudio.app`, `Read Me.txt` |
+| Windows | `NetworkAudio_1.0.7_x64-setup.exe` | The app, the service, the CLI, and the driver files (not installed) |
 
-This is a normal release, not a pre-release: 1.0.6 is finished. It is simply
+This is a normal release, not a pre-release: 1.0.7 is finished. It is simply
 unsigned, and those are different statements — see below for what each operating
 system does about that.
 
@@ -60,7 +60,7 @@ Requires macOS 11 or later. The app is Apple Silicon.
 
 ### Step 1 — Install the app
 
-1. Open the `.dmg`. The volume is named **NetworkAudio 1.0.6**.
+1. Open the `.dmg`. The volume is named **NetworkAudio 1.0.7**.
 2. Double-click **Install NetworkAudio.pkg**.
 3. macOS blocks it, because the package is unsigned and the app inside carries
    only an ad-hoc signature with no notarisation. The wording of the block
@@ -138,7 +138,7 @@ Requires 64-bit Windows. The installer is per-machine.
 
 ### Running the installer
 
-1. Run `NetworkAudio_1.0.6_x64-setup.exe`.
+1. Run `NetworkAudio_1.0.7_x64-setup.exe`.
 2. SmartScreen blocks it — *Windows protected your PC* — because the installer
    is unsigned. Choose **More info**, then **Run anyway**.
 3. Accept the UAC prompt. This is a per-machine install; it writes to

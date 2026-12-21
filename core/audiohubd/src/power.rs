@@ -2,9 +2,15 @@
 //!
 //! `caffeinate -s -i` holds the system-sleep assertion: `-s` is the one that
 //! also keeps a MacBook awake with the lid closed, but macOS only grants it
-//! while the machine is on AC power; `-i` blocks idle sleep. `-w <pid>` ties
-//! the helper to this daemon, so a daemon that dies without cleaning up takes
-//! the assertion down with it instead of leaving the Mac awake forever.
+//! while the machine is on AC power; `-i` blocks idle sleep. On battery a
+//! closed lid still sleeps the Mac, which is deliberate. `-w <pid>` ties the
+//! helper to this daemon, so a daemon that dies without cleaning up takes the
+//! assertion down with it instead of leaving the Mac awake forever.
+//!
+//! Active means a NetworkAudio peer session or an AirPlay sender playing on
+//! this Mac. AirPlay is a separate receiver path and has no entry in the
+//! session table, so checking only that table let a Mac sleep while it was
+//! playing AirPlay from a phone or tablet.
 //!
 //! The loop is spawned on every platform and returns at once elsewhere.
 
@@ -27,7 +33,7 @@ pub(crate) fn watch_loop(inner: Arc<DaemonInner>) {
         if inner.shutdown.load(Ordering::SeqCst) {
             break;
         }
-        let streaming = !snapshot_sessions(&inner).is_empty();
+        let streaming = !snapshot_sessions(&inner).is_empty() || inner.airplay.has_active_session();
         if streaming && child.is_none() && !spawn_failed {
             match Command::new("/usr/bin/caffeinate")
                 .args(["-s", "-i", "-w", &std::process::id().to_string()])

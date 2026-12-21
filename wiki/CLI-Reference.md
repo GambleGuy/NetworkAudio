@@ -2,7 +2,7 @@
 
 NetworkAudio ships a command-line binary alongside the app. Most of it duplicates
 what the interface does — but a few things have **no interface at all in
-1.0.6**, and those are the reason this page exists.
+1.0.7**, and those are the reason this page exists.
 
 Everything under `audiohub ctl` talks to the running audio service over the same
 local channel the interface uses, so a change made here shows up in the window
@@ -48,7 +48,7 @@ starting NetworkAudio, `2` means the request itself was wrong.
 
 ---
 
-## What has no interface in 1.0.6
+## What has no interface in 1.0.7
 
 These are the only reasons to reach for the CLI in normal use.
 
@@ -203,7 +203,7 @@ After a tier write the command tells you which of three things happened:
 | written | stored; it applies at the next connection |
 
 A peer left on `inbound_only` sits in a third state — not offline, but expected
-to arrive. **The 1.0.6 interface does not distinguish that from offline**, so
+to arrive. **The 1.0.7 interface does not distinguish that from offline**, so
 that peer's card reads as disconnected between sessions even though the setup is
 correct.
 

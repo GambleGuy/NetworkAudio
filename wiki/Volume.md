@@ -6,7 +6,7 @@ be kept in step. This page shows why, and says which one NetworkAudio keeps.
 
 **NetworkAudio keeps the position.** Move a control to 50 % and the peer's device
 lands on 50 % too — and at that percentage the two machines are **not** equally
-loud. The difference is measured below, and it is what 1.0.6 does; it is not a
+loud. The difference is measured below, and it is what 1.0.7 does; it is not a
 bug that has been fixed. (The one place even the percentages diverge is a
 Windows virtual device — see [Mode B](#mode-b--virtual-devices).)
 
@@ -102,7 +102,7 @@ where a better implementation gets you both; one has to be chosen.
 
 Equal loudness would mean putting an **amplitude** on the wire and landing it
 through each platform's native dB property, which is a design that exists on
-paper and is **not in 1.0.6**. Until it ships, the numbers agree and the
+paper and is **not in 1.0.7**. Until it ships, the numbers agree and the
 loudness does not.
 
 ---
