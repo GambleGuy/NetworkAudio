@@ -1,0 +1,29 @@
+name: apply-rename
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Fetch pinned upstream wiki
+        run: |
+          set -euo pipefail
+          git clone --quiet https://github.com/Tularity/AudioHub.wiki.git /tmp/wiki-up
+          git -C /tmp/wiki-up checkout --quiet 0b27a81a4dd9ecc80e37d4449d264778b610fa0a
+      - name: Apply rename
+        run: |
+          set -euo pipefail
+          base64 -d .bootstrap/rename.b64 | gunzip > /tmp/apply_rename.py
+          python3 /tmp/apply_rename.py /tmp/wiki-up
+          python3 app/src-tauri/icons/make-icons.py
+          git rm -r --quiet .bootstrap
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -m "feat: rebrand app to NetworkAudio with own icon, wiki and identifier"
+          git push origin HEAD:main
