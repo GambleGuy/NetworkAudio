@@ -70,7 +70,9 @@ device list. So Mode A offers two destinations for it:
 - **Audio bridge** — write it into a third-party virtual cable so that other
   applications can select it. Described below.
 
-They are independent: one decode can feed both at once.
+They are independent: one decode can feed both at once. The **Monitor** choice
+is remembered per peer, including across app restarts. When the microphone
+stream is opened again, monitoring turns back on if it was on before.
 
 **NetworkAudio does not record.** There is no record-to-file control anywhere in the
 application. To capture the peer's microphone to disk, bridge it to a virtual

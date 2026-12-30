@@ -8,6 +8,7 @@
 // string-to-string map is dropped instead of being trusted.
 
 export interface ModeAPrefs {
+  monitorPref: Record<string, boolean>;
   bridgePref: Record<string, string>;
   spkSourcePref: Record<string, string>;
   spkBackendPref: Record<string, string>;
@@ -24,8 +25,17 @@ function stringMap(value: unknown): Record<string, string> {
   return out;
 }
 
+function boolMap(value: unknown): Record<string, boolean> {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return {};
+  const out: Record<string, boolean> = {};
+  for (const [key, entry] of Object.entries(value as Record<string, unknown>)) {
+    if (key && typeof entry === 'boolean') out[key] = entry;
+  }
+  return out;
+}
+
 export function emptyModeAPrefs(): ModeAPrefs {
-  return { bridgePref: {}, spkSourcePref: {}, spkBackendPref: {} };
+  return { monitorPref: {}, bridgePref: {}, spkSourcePref: {}, spkBackendPref: {} };
 }
 
 export function decodeModeAPrefs(raw: string | null): ModeAPrefs {
@@ -37,6 +47,7 @@ export function decodeModeAPrefs(raw: string | null): ModeAPrefs {
     }
     const record = parsed as Record<string, unknown>;
     return {
+      monitorPref: boolMap(record.monitorPref),
       bridgePref: stringMap(record.bridgePref),
       spkSourcePref: stringMap(record.spkSourcePref),
       spkBackendPref: stringMap(record.spkBackendPref),
@@ -48,6 +59,7 @@ export function decodeModeAPrefs(raw: string | null): ModeAPrefs {
 
 export function encodeModeAPrefs(prefs: ModeAPrefs): string {
   return JSON.stringify({
+    monitorPref: prefs.monitorPref,
     bridgePref: prefs.bridgePref,
     spkSourcePref: prefs.spkSourcePref,
     spkBackendPref: prefs.spkBackendPref,

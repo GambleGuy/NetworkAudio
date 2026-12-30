@@ -182,7 +182,7 @@ const initial: AppState = {
   addrHistory: {},
   pairing: null,
   discover: { running: false, results: [] },
-  monitorPref: {},
+  monitorPref: initialModeAPrefs.monitorPref,
   bridgePref: initialModeAPrefs.bridgePref,
   spkSourcePref: initialModeAPrefs.spkSourcePref,
   spkBackendPref: initialModeAPrefs.spkBackendPref,
@@ -276,7 +276,10 @@ export const actions = {
     // next restart too, or the removed fingerprints would come back from disk.
     if (authoritative) {
       const s = getState();
-      persistModeAPrefs({ bridgePref: s.bridgePref, spkSourcePref: s.spkSourcePref, spkBackendPref: s.spkBackendPref });
+      persistModeAPrefs({
+        monitorPref: s.monitorPref, bridgePref: s.bridgePref,
+        spkSourcePref: s.spkSourcePref, spkBackendPref: s.spkBackendPref,
+      });
     }
   },
 
@@ -428,24 +431,26 @@ export const actions = {
 
   setMonitorPref(fp: string, want: boolean): void {
     setState((s) => ({ monitorPref: { ...s.monitorPref, [fp]: want } }));
+    const s = getState();
+    persistModeAPrefs({ monitorPref: s.monitorPref, bridgePref: s.bridgePref, spkSourcePref: s.spkSourcePref, spkBackendPref: s.spkBackendPref });
   },
 
   setBridgePref(fp: string, value: string): void {
     setState((s) => ({ bridgePref: { ...s.bridgePref, [fp]: value } }));
     const s = getState();
-    persistModeAPrefs({ bridgePref: s.bridgePref, spkSourcePref: s.spkSourcePref, spkBackendPref: s.spkBackendPref });
+    persistModeAPrefs({ monitorPref: s.monitorPref, bridgePref: s.bridgePref, spkSourcePref: s.spkSourcePref, spkBackendPref: s.spkBackendPref });
   },
 
   setSpkSourcePref(fp: string, value: string): void {
     setState((s) => ({ spkSourcePref: { ...s.spkSourcePref, [fp]: value } }));
     const s = getState();
-    persistModeAPrefs({ bridgePref: s.bridgePref, spkSourcePref: s.spkSourcePref, spkBackendPref: s.spkBackendPref });
+    persistModeAPrefs({ monitorPref: s.monitorPref, bridgePref: s.bridgePref, spkSourcePref: s.spkSourcePref, spkBackendPref: s.spkBackendPref });
   },
 
   setSpkBackendPref(fp: string, value: string): void {
     setState((s) => ({ spkBackendPref: { ...s.spkBackendPref, [fp]: value } }));
     const s = getState();
-    persistModeAPrefs({ bridgePref: s.bridgePref, spkSourcePref: s.spkSourcePref, spkBackendPref: s.spkBackendPref });
+    persistModeAPrefs({ monitorPref: s.monitorPref, bridgePref: s.bridgePref, spkSourcePref: s.spkSourcePref, spkBackendPref: s.spkBackendPref });
   },
 
   /** reason 传 null = 清除该对端该通路的自动启动故障。 */
