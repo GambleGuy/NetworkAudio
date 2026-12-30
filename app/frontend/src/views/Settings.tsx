@@ -370,6 +370,20 @@ function ModeAOptions({ writing, noSettings, onPush }: {
           />
         )}
       />
+      <SettingRow
+        title={t('settings.autoStart.restoreTitle')}
+        note={t('settings.autoStart.restoreNote')}
+        control={(
+          <Switch
+            testid="settings-restore-streams-on-launch"
+            label={t('settings.autoStart.restoreTitle')}
+            checked={!!(ds && ds.restore_streams_on_launch)}
+            pending={writing > 0}
+            disabled={noSettings}
+            onToggle={(want) => void onPush({ restore_streams_on_launch: want })}
+          />
+        )}
+      />
 
       {/* 虚拟声卡桥接（spec-m4c §B / plan §7.1）：这里只报「检测到了什么」并给官网
           链接，真正的选择在主面板的对端卡片上——桥接目标是**按对端**决定的。
@@ -1385,6 +1399,14 @@ function AboutCard() {
               <span className="muted small tone-danger" data-testid="settings-about-update-error">
                 {t('settings.about.updateInstallFailed')}
               </span>
+            ) : null}
+            {update.result.notes.length > 0 ? (
+              <div className="about-update-notes-wrap" data-testid="settings-about-update-notes">
+                <span className="muted small">{t('settings.about.updateNotesTitle')}</span>
+                <ul className="about-update-notes">
+                  {update.result.notes.map((line, i) => <li key={i}>{line}</li>)}
+                </ul>
+              </div>
             ) : null}
           </>
         ) : null}

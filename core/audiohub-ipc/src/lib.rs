@@ -272,6 +272,7 @@ pub const SETTINGS_WRITABLE_KEYS: &[&str] = &[
     // switches so the user can start only the speaker or only the mic stream.
     "auto_start_speaker_stream",
     "auto_start_microphone_stream",
+    "restore_streams_on_launch",
     // Share mode: pin the input device this machine offers to peers. Empty
     // clears the pin and follows the system default again.
     "share_input_device",
@@ -441,6 +442,10 @@ pub struct DaemonSettings {
     /// starts. Absent from an older daemon reads as off.
     #[serde(default)]
     pub auto_start_microphone_stream: bool,
+    /// Mode A: reopen the streams that were active at the last quit.
+    /// Absent from an older daemon reads as off.
+    #[serde(default)]
+    pub restore_streams_on_launch: bool,
     /// Share mode: the pinned input device id. Empty = system default.
     #[serde(default)]
     pub share_input_device: String,

@@ -32,6 +32,7 @@ import { capResults, discoverKey } from '../lib/discovery';
 import { sanitizeDaemonSettings } from '../lib/airplay';
 import { decodeModeAPrefs, encodeModeAPrefs, MODE_A_PREFS_KEY } from '../lib/modeAPrefs';
 import type { ModeAPrefs } from '../lib/modeAPrefs';
+import type { AutoStartReason, AutoStreamKind } from '../lib/autoStreamStart';
 
 const SETTINGS_KEY = 'audiohub.ui.settings';
 
@@ -69,6 +70,16 @@ export interface MetricHistory {
 export interface AddrSeen { addr: string; seenAt: number }
 
 export interface PairingState { pin: string; ttlS: number; expiresAt: number }
+
+/** Why an automatically started stream is waiting or gave up, per peer+kind. */
+export interface AutoStartFault {
+  peer: string;
+  kind: AutoStreamKind;
+  status: 'retrying' | 'failed';
+  reason: AutoStartReason;
+  /** Epoch ms of the next retry; null while waiting for the connection. */
+  retryAt: number | null;
+}
 
 export interface PermissionsSlice {
   probed: boolean;
@@ -112,6 +123,8 @@ export interface AppState {
    * 失败」。这条文字必须留在控件上，直到下一次开启成功或用户换了来源。
    */
   spkFault: Record<string, string>;
+  /** Auto-start failures keyed by `${peer}:${kind}`; cleared on success or manual action. */
+  autoStartFault: Record<string, AutoStartFault>;
   permissions: PermissionsSlice;
   settings: LocalSettings;
   daemonSettings: DaemonSettings | null;
@@ -174,6 +187,7 @@ const initial: AppState = {
   spkSourcePref: initialModeAPrefs.spkSourcePref,
   spkBackendPref: initialModeAPrefs.spkBackendPref,
   spkFault: {},
+  autoStartFault: {},
   // 系统权限。**全部只活在内存里**：授权门要在每次启动时重新探测，落盘任何
   // 「已看过」标记都会在用户撤销授权后把门永久藏起来。
   permissions: {
@@ -225,7 +239,7 @@ export const actions = {
       // 按指纹存的旁路状态跟着对端一起消失。不清就是无限增长，而且同一指纹重新
       // 配对时，上一次的桥接目标/监听开关会悄悄套回去。只在拿到权威列表（真的是
       // 一个数组）时修剪：peers.list 回来一坨垃圾不该顺手把用户偏好抹掉。
-      let { monitorPref, bridgePref, spkSourcePref, spkBackendPref, spkFault, addrHistory } = s;
+      let { monitorPref, bridgePref, spkSourcePref, spkBackendPref, spkFault, autoStartFault, addrHistory } = s;
       if (authoritative) {
         const alive = new Set(peers.map((p) => p && p.fingerprint).filter(Boolean));
         const prune = <T,>(map: Record<string, T>): Record<string, T> => {
@@ -240,6 +254,7 @@ export const actions = {
         spkSourcePref = prune(spkSourcePref);
         spkBackendPref = prune(spkBackendPref);
         spkFault = prune(spkFault);
+        autoStartFault = prune(autoStartFault);
         addrHistory = prune(addrHistory);
       }
       const nextAddr: Record<string, AddrSeen[]> = { ...addrHistory };
@@ -253,7 +268,7 @@ export const actions = {
       }
       return {
         peers, monitorPref, bridgePref,
-        spkSourcePref, spkBackendPref, spkFault,
+        spkSourcePref, spkBackendPref, spkFault, autoStartFault,
         addrHistory: nextAddr,
       };
     });
@@ -431,6 +446,20 @@ export const actions = {
     setState((s) => ({ spkBackendPref: { ...s.spkBackendPref, [fp]: value } }));
     const s = getState();
     persistModeAPrefs({ bridgePref: s.bridgePref, spkSourcePref: s.spkSourcePref, spkBackendPref: s.spkBackendPref });
+  },
+
+  /** reason 传 null = 清除该对端该通路的自动启动故障。 */
+  setAutoStartFault(peer: string, kind: AutoStreamKind, fault: AutoStartFault | null): void {
+    setState((s) => {
+      const key = `${peer}:${kind}`;
+      if (!fault) {
+        if (!(key in s.autoStartFault)) return {};
+        const next = { ...s.autoStartFault };
+        delete next[key];
+        return { autoStartFault: next };
+      }
+      return { autoStartFault: { ...s.autoStartFault, [key]: fault } };
+    });
   },
 
   /** reason 传 null = 清除（开启成功、或用户换了来源重试）。 */

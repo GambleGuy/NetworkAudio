@@ -183,6 +183,10 @@ pub(crate) struct StoredSettings {
     /// starts. Additive field: absent reads as OFF.
     #[serde(default)]
     pub auto_start_microphone_stream: bool,
+    /// Mode A: reopen the streams that were active at the last quit.
+    /// Additive field: absent reads as OFF.
+    #[serde(default)]
+    pub restore_streams_on_launch: bool,
     /// Share mode: the input device this machine offers to peers. Empty means
     /// the system default (the original behaviour). Otherwise the device id —
     /// the UID on macOS, the name on Windows — see `audio::InputDeviceChoice`.
@@ -267,6 +271,7 @@ impl Default for StoredSettings {
             // user asking for it.
             auto_start_speaker_stream: false,
             auto_start_microphone_stream: false,
+            restore_streams_on_launch: false,
             // Empty: keep following the system default microphone until the
             // user pins a device.
             share_input_device: String::new(),
@@ -555,6 +560,7 @@ mod tests {
         assert!(d.keep_awake_lid_closed, "lid-closed playback on power stays the default");
         assert!(!d.auto_start_speaker_stream, "auto-starting streams must be opt-in");
         assert!(!d.auto_start_microphone_stream, "auto-starting streams must be opt-in");
+        assert!(!d.restore_streams_on_launch, "restoring streams must be opt-in");
         // plan §7.1 calls both of these 「选项」. Both reach outside this process
         // to change a device the user is listening to; neither is a default.
         assert!(
@@ -983,12 +989,14 @@ mod tests {
             let want = StoredSettings {
                 auto_start_speaker_stream: spk,
                 auto_start_microphone_stream: mic,
+                restore_streams_on_launch: spk,
                 ..StoredSettings::default()
             };
             want.save(&dir).expect("save");
             let got = StoredSettings::load(&dir);
             assert_eq!(got.auto_start_speaker_stream, spk);
             assert_eq!(got.auto_start_microphone_stream, mic);
+            assert_eq!(got.restore_streams_on_launch, spk);
             assert_eq!(got, want);
         }
         // A file from before the switches reads as OFF and keeps its mode.

@@ -13,7 +13,7 @@ import type {
 } from '../ipc/types';
 import { actions, getState, setState } from './store';
 import type { ConnError } from './store';
-import { effectiveMode } from './mode';
+import { effectiveMode, peerAudioDirectionAvailable } from './mode';
 import { normalizeList, normalizeOne, gateNeeded } from './permissions';
 import { trayVolumeOf } from '../lib/trayVolume';
 import { applyChromeDirection } from '../lib/platform';
@@ -24,7 +24,13 @@ import { nativeLocaleNeedsSync } from '../lib/nativeLocale';
 import { nativeServiceGate } from '../lib/daemonService';
 import type { NativeServiceGate } from '../lib/daemonService';
 import { autoRetryDelay } from '../lib/connectionRetry';
-import { autoStartTargets } from '../lib/autoStreamStart';
+import {
+  AUTO_START_RETRY_DELAYS_MS, autoStartEnabled, autoStartTargets, classifyAutoStartError,
+  hasActiveStream,
+} from '../lib/autoStreamStart';
+import type { AutoStreamKind } from '../lib/autoStreamStart';
+import { activeStreamRefs, loadLastStreams, saveLastStreams } from '../lib/lastStreams';
+import type { StreamRef } from '../lib/lastStreams';
 import { micParams, spkParams } from '../lib/sessionParams';
 import { toast } from '../components/Toasts';
 import { getLocale, t } from '../i18n';
@@ -40,11 +46,52 @@ let retryTimer: ReturnType<typeof setTimeout> | null = null;
 let retryAttempt = 0;
 let nativeLifecycleOperation = false;
 let booted = false;
-// Auto-start on launch runs once per App run and per stream. The attempted set
-// also stops a stream the user closed by hand from coming back on the next
-// poll, while a peer that was offline at launch still starts once it appears.
-const autoStartAttempted = new Set<string>();
-let autoStartRunning = false;
+// Auto-start on launch. `done` stops a stream from being reopened after it
+// worked or after the user acted by hand; failed attempts retry on a short
+// ladder unless the error is permanent. A peer that was offline at launch
+// still starts once it appears.
+const autoStartDone = new Set<string>();
+const autoStartAttempts = new Map<string, number>();
+const autoStartInFlight = new Set<string>();
+const autoStartTimers = new Map<string, ReturnType<typeof setTimeout>>();
+// Streams that were running at the last quit (Mode A restore option).
+let rememberedStreams: StreamRef[] = [];
+
+function rememberFromSessions(sessions: unknown): void {
+  rememberedStreams = activeStreamRefs(sessions);
+  saveLastStreams(rememberedStreams);
+}
+
+function autoStartWanted(s: ReturnType<typeof getState>, fp: string, kind: AutoStreamKind): boolean {
+  return autoStartEnabled(s, kind)
+    || (!!s?.daemonSettings?.restore_streams_on_launch
+      && rememberedStreams.some((ref) => ref.peer === fp && ref.kind === kind));
+}
+
+function autoStartKey(fp: string, kind: AutoStreamKind): string {
+  return `${fp}:${kind}`;
+}
+
+function clearAutoStartTimer(key: string): void {
+  const timer = autoStartTimers.get(key);
+  if (timer) clearTimeout(timer);
+  autoStartTimers.delete(key);
+}
+
+function clearAutoStartState(): void {
+  for (const key of [...autoStartTimers.keys()]) clearAutoStartTimer(key);
+  autoStartDone.clear();
+  autoStartAttempts.clear();
+  autoStartInFlight.clear();
+}
+
+/** A manual toggle wins over any pending automatic attempt for this stream. */
+export function cancelAutoStart(fp: string, kind: AutoStreamKind): void {
+  const key = autoStartKey(fp, kind);
+  clearAutoStartTimer(key);
+  autoStartDone.add(key);
+  actions.setAutoStartFault(fp, kind, null);
+}
 
 /**
  * Identity of one connectDaemon transaction.
@@ -396,29 +443,108 @@ export async function connectDaemon(opts: ConnectDaemonOpts = {}): Promise<void>
   }
 }
 
-async function autoStartStreams(): Promise<void> {
-  if (autoStartRunning || !client.connected) return;
-  autoStartRunning = true;
-  try {
-    for (const kind of ['spk', 'mic'] as const) {
-      const targets = autoStartTargets(getState(), kind);
-      for (const peer of targets) {
-        const key = `${peer.fingerprint}:${kind}`;
-        if (autoStartAttempted.has(key)) continue;
-        autoStartAttempted.add(key);
-        const s = getState();
-        const params = kind === 'spk' ? spkParams(s, peer.fingerprint) : micParams(s, peer.fingerprint);
-        try {
-          const info = await rpc<SessionInfo>('session.open', params, { silent: true });
-          actions.upsertSession(info);
-          if (kind === 'spk') actions.setSpkFault(peer.fingerprint, null);
-        } catch {
-          if (kind === 'spk') actions.setSpkFault(peer.fingerprint, t('share.fault.unknown'));
-        }
+function autoStartFailed(fp: string, kind: AutoStreamKind, message: string): void {
+  const key = autoStartKey(fp, kind);
+  autoStartInFlight.delete(key);
+  // Lost the connection mid-open: wait for reconnect instead of spending a retry.
+  if (!client.connected) {
+    actions.setAutoStartFault(fp, kind, {
+      peer: fp, kind, status: 'retrying', reason: 'peerOffline', retryAt: null,
+    });
+    return;
+  }
+  const { reason, retry } = classifyAutoStartError(message);
+  const n = autoStartAttempts.get(key) ?? 0;
+  const delay = retry ? AUTO_START_RETRY_DELAYS_MS[n - 1] : undefined;
+  if (delay != null) {
+    const fault = {
+      peer: fp, kind, status: 'retrying' as const, reason, retryAt: Date.now() + delay,
+    };
+    actions.setAutoStartFault(fp, kind, fault);
+    clearAutoStartTimer(key);
+    const timer = setTimeout(() => {
+      autoStartTimers.delete(key);
+      if (!client.connected) {
+        actions.setAutoStartFault(fp, kind, { ...fault, retryAt: null });
+        return;
       }
+      void attemptAutoStart(fp, kind);
+    }, delay);
+    autoStartTimers.set(key, timer);
+    return;
+  }
+  autoStartDone.add(key);
+  actions.setAutoStartFault(fp, kind, {
+    peer: fp, kind, status: 'failed', reason, retryAt: null,
+  });
+}
+
+async function attemptAutoStart(fp: string, kind: AutoStreamKind): Promise<void> {
+  const key = autoStartKey(fp, kind);
+  if (autoStartDone.has(key) || autoStartInFlight.has(key) || autoStartTimers.has(key)) return;
+  const s = getState();
+  if (!autoStartWanted(s, fp, kind) || effectiveMode(s) !== 'a'
+      || !s.peers.some((p) => p.fingerprint === fp)) {
+    actions.setAutoStartFault(fp, kind, null);
+    return;
+  }
+  if (hasActiveStream(s, fp, kind)) {
+    clearAutoStartTimer(key);
+    autoStartDone.add(key);
+    actions.setAutoStartFault(fp, kind, null);
+    return;
+  }
+  autoStartInFlight.add(key);
+  autoStartAttempts.set(key, (autoStartAttempts.get(key) ?? 0) + 1);
+  const peer = s.peers.find((p) => p.fingerprint === fp);
+  if (!peer || !peer.online) {
+    autoStartFailed(fp, kind, 'peer is offline');
+    return;
+  }
+  const params = kind === 'spk' ? spkParams(s, fp) : micParams(s, fp);
+  try {
+    const info = await rpc<SessionInfo>('session.open', params, { silent: true });
+    autoStartInFlight.delete(key);
+    autoStartDone.add(key);
+    autoStartAttempts.delete(key);
+    clearAutoStartTimer(key);
+    actions.upsertSession(info);
+    actions.setAutoStartFault(fp, kind, null);
+    if (kind === 'spk') actions.setSpkFault(fp, null);
+  } catch (e) {
+    autoStartFailed(fp, kind, String((e as Error)?.message || e));
+  }
+}
+
+function autoStartStreams(): void {
+  if (!client.connected) return;
+  const s = getState();
+  if (!s.settings || !s.daemonSettings || effectiveMode(s) !== 'a') return;
+  // Switching an option off removes its pending waits and failure notes.
+  for (const fault of Object.values(s.autoStartFault)) {
+    if (autoStartWanted(s, fault.peer, fault.kind)) continue;
+    const key = autoStartKey(fault.peer, fault.kind);
+    clearAutoStartTimer(key);
+    autoStartDone.delete(key);
+    autoStartAttempts.delete(key);
+    autoStartInFlight.delete(key);
+    actions.setAutoStartFault(fault.peer, fault.kind, null);
+  }
+  const restore = !!s.daemonSettings.restore_streams_on_launch;
+  for (const kind of ['spk', 'mic'] as const) {
+    const targets = autoStartTargets(s, kind);
+    if (autoStartEnabled(s, kind)) {
+      for (const peer of targets) void attemptAutoStart(peer.fingerprint, kind);
     }
-  } finally {
-    autoStartRunning = false;
+    if (!restore) continue;
+    for (const ref of rememberedStreams) {
+      if (ref.kind !== kind) continue;
+      const peer = s.peers.find((p) => p.fingerprint === ref.peer);
+      if (!peer) continue;
+      // An online peer that has no free direction is not a restore target.
+      if (peer.online && !targets.some((t) => t.fingerprint === ref.peer)) continue;
+      void attemptAutoStart(ref.peer, kind);
+    }
   }
 }
 
@@ -496,13 +622,17 @@ export async function applySettings(patch: DaemonSettingsPatch): Promise<DaemonS
 export async function refreshPeers(): Promise<void> {
   if (!client.connected) return;
   try {     actions.setPeers(await client.request<PeerState[]>('peers.list', {}));
-    void autoStartStreams();
+    autoStartStreams();
   } catch { /* ignore */ }
 }
 
 export async function refreshSessions(): Promise<void> {
   if (!client.connected) return;
-  try { actions.pushStats(await client.request<SessionInfo[]>('session.list', {})); } catch { /* ignore */ }
+  try {
+    const list = await client.request<SessionInfo[]>('session.list', {});
+    actions.pushStats(list);
+    rememberFromSessions(list);
+  } catch { /* ignore */ }
 }
 
 /** 外部 AirPlay 来源不走 stats 订阅，连接后立即取一次，并以短轮询保持权威。 */
@@ -655,8 +785,14 @@ export function syncTray(): void {
   const vol = trayVolumeOf(effectiveMode(s), s.sessions);
   const volume = vol ? Math.round(vol.scalar * 100) / 100 : null;
   const muted = vol ? vol.muted : null;
+  const spkOn = s.sessions.some((x) => x.kind === 'spk' && x.dir === 'send');
+  const micOn = s.sessions.some((x) => x.kind === 'mic' && x.dir === 'recv');
+  const canOpen = (dir: 'out' | 'in') => online && effectiveMode(s) === 'a'
+    && s.peers.some((p) => p.online && peerAudioDirectionAvailable(p, dir));
+  const spkAvailable = canOpen('out');
+  const micAvailable = canOpen('in');
   // 去重键必须覆盖每一个进了参数表的量，否则新维度的变化会被这一行悄悄吃掉。
-  const key = `${online}|${port}|${state}|${theme}|${locale}|${volume}|${muted}`;
+  const key = `${online}|${port}|${state}|${theme}|${locale}|${volume}|${muted}|${spkOn}|${micOn}|${spkAvailable}|${micAvailable}`;
   if (key === trayKey) return;
   trayKey = key;
   tauriInvoke('set_tray_status', {
@@ -667,7 +803,42 @@ export function syncTray(): void {
     locale,
     volume,
     muted,
+    spkOn,
+    micOn,
+    spkAvailable,
+    micAvailable,
   }).catch(() => {});
+}
+
+/** Open or close the peer speaker / microphone stream from the tray menu. */
+export async function toggleTrayStream(kind: AutoStreamKind): Promise<void> {
+  const s = getState();
+  if (!client.connected || effectiveMode(s) !== 'a') return;
+  const active = s.sessions.filter((x) => x.kind === kind && x.dir === (kind === 'mic' ? 'recv' : 'send'));
+  if (active.length) {
+    for (const sess of active) {
+      try {
+        await rpc('session.close', { id: sess.id }, { silent: true });
+        actions.removeSession(sess.id);
+      } catch (e) {
+        console.error('[audiohub] tray stream close failed', e);
+      }
+    }
+    void refreshSessions();
+    return;
+  }
+  const target = s.peers.find((p) =>
+    p.online && peerAudioDirectionAvailable(p, kind === 'spk' ? 'out' : 'in'));
+  if (!target) return;
+  cancelAutoStart(target.fingerprint, kind);
+  const params = kind === 'spk' ? spkParams(s, target.fingerprint) : micParams(s, target.fingerprint);
+  try {
+    actions.upsertSession(await rpc<SessionInfo>('session.open', params, { silent: true }));
+  } catch (e) {
+    console.error('[audiohub] tray stream open failed', e);
+    toast(t('error.requestFailed'), 'warn');
+  }
+  void refreshSessions();
 }
 
 // ---- 启动 ----
@@ -692,7 +863,10 @@ client.on('close', () => {
   scheduleRetry(error);
 });
 
-client.on('event:stats', (data) => actions.pushStats(data));
+client.on('event:stats', (data) => {
+  actions.pushStats(data);
+  rememberFromSessions(data);
+});
 
 // 用户很可能刚在系统设置里点完授权切回来：那边的改动不会通知我们，只能自己复查。
 function reprobeOnReturn(): void {
@@ -711,8 +885,8 @@ function reprobeOnReturn(): void {
 export function boot(): void {
   if (booted) return; // React StrictMode 会把 effect 跑两遍
   booted = true;
-  autoStartAttempted.clear();
-  autoStartRunning = false;
+  clearAutoStartState();
+  rememberedStreams = loadLastStreams();
   const tauri = isTauri();
   setState({ mode: tauri ? 'tauri' : 'browser' });
   document.body.classList.toggle('is-tauri', tauri);

@@ -67,7 +67,7 @@ use objc2::{define_class, msg_send, sel, AnyThread, MainThreadMarker, MainThread
 use objc2_app_kit::{NSFont, NSMenu, NSMenuItem, NSSlider, NSTextField, NSView};
 use objc2_foundation::{NSPoint, NSRect, NSSize, NSString};
 use tauri::{AppHandle, Manager};
-use tray_icon::menu::{IsMenuItem, Menu, MenuItem, PredefinedMenuItem};
+use tray_icon::menu::{CheckMenuItem, IsMenuItem, Menu, MenuItem, PredefinedMenuItem};
 use tray_icon::{Icon, TrayIcon, TrayIconBuilder};
 
 use crate::icon::{self, IconState, IconTheme};
@@ -76,6 +76,8 @@ use crate::{NativeLocale, MAIN_WINDOW, TRAY_ID};
 /// Menu ids. Identical strings to the ones the Tauri tray used, so the handler
 /// arms in `main.rs` read the same on both platforms.
 pub const SHOW_ID: &str = "show";
+pub const TOGGLE_SPK_ID: &str = "toggle_spk";
+pub const TOGGLE_MIC_ID: &str = "toggle_mic";
 pub const QUIT_UI_ID: &str = "quit_ui";
 pub const QUIT_ALL_ID: &str = "quit_all";
 
@@ -148,6 +150,8 @@ static TRAY: OnceLock<MainThreadBound<MacTray>> = OnceLock::new();
 struct MacTray {
     show: MenuItem,
     status: MenuItem,
+    spk: CheckMenuItem,
+    mic: CheckMenuItem,
     quit_ui: MenuItem,
     quit_all: MenuItem,
     volume: VolumeRow,
@@ -440,6 +444,8 @@ pub fn build(app: &AppHandle) -> tauri::Result<()> {
     let show = MenuItem::with_id(SHOW_ID, locale.show(), true, None);
     // Informational only; disabled so it cannot be "clicked".
     let status = MenuItem::with_id("status", locale.connecting(), false, None);
+    let spk = CheckMenuItem::with_id(TOGGLE_SPK_ID, locale.speakers(), false, false, None);
+    let mic = CheckMenuItem::with_id(TOGGLE_MIC_ID, locale.mic(), false, false, None);
     let quit_ui = MenuItem::with_id(QUIT_UI_ID, locale.quit_ui(), true, None);
     let quit_all = MenuItem::with_id(QUIT_ALL_ID, locale.quit_all(), true, None);
     let separator_top = PredefinedMenuItem::separator();
@@ -449,6 +455,8 @@ pub fn build(app: &AppHandle) -> tauri::Result<()> {
         &show as &dyn IsMenuItem,
         &separator_top,
         &status,
+        &spk,
+        &mic,
         &separator_bottom,
         &quit_ui,
         &quit_all,
@@ -486,7 +494,7 @@ pub fn build(app: &AppHandle) -> tauri::Result<()> {
     let Some(ns_menu) = tray
         .ns_status_item()
         .and_then(|item| item.menu(mtm))
-        .filter(|menu: &Retained<NSMenu>| menu.numberOfItems() >= 6)
+        .filter(|menu: &Retained<NSMenu>| menu.numberOfItems() >= 8)
     else {
         crate::warn("tray volume row skipped: status item menu unavailable");
         return Ok(());
@@ -508,6 +516,8 @@ pub fn build(app: &AppHandle) -> tauri::Result<()> {
         MacTray {
             show,
             status,
+            spk,
+            mic,
             quit_ui,
             quit_all,
             volume,
@@ -537,6 +547,10 @@ pub struct TrayUpdate {
     /// `None` hides the whole row; `Some` shows it at that value.
     pub volume: Option<f64>,
     pub muted: bool,
+    pub spk_on: bool,
+    pub mic_on: bool,
+    pub spk_available: bool,
+    pub mic_available: bool,
 }
 
 /// Apply an update to the status item.
@@ -559,6 +573,12 @@ pub fn apply(app: &AppHandle, update: TrayUpdate) {
         tray.show.set_text(update.locale.show());
         tray.status
             .set_text(update.locale.status(update.online, update.port));
+        tray.spk.set_text(update.locale.speakers());
+        tray.mic.set_text(update.locale.mic());
+        tray.spk.set_checked(update.spk_on);
+        tray.mic.set_checked(update.mic_on);
+        tray.spk.set_enabled(update.spk_on || update.spk_available);
+        tray.mic.set_enabled(update.mic_on || update.mic_available);
         tray.quit_ui.set_text(update.locale.quit_ui());
         tray.quit_all.set_text(update.locale.quit_all());
         tray.volume.label.setStringValue(&ns(update.locale.volume()));

@@ -19,10 +19,10 @@ Five cards, in this order:
 | Card | What is in it | Documented |
 |---|---|---|
 | **Mode** | The three-way picker — **Share**, **A · Driverless**, **B · Virtual** — plus the driver status line and its Install / Update / Repair / Restart Service button | [Operating Modes](Operating-Modes.md) |
-| **Options** | Changes with the selected mode. Mode A: **Sync volume**, **Mute locally**, and the audio-bridge list. Mode B: **Remove on disconnect**, **Mark names offline**, and the device inventory. Share: nothing, and says so | [Volume](Volume.md#volume-in-each-mode) and [below](#virtual-device-options) |
+| **Options** | Changes with the selected mode. Mode A: **Sync volume**, **Mute locally**, the three launch switches, and the audio-bridge list. Mode B: **Remove on disconnect**, **Mark names offline**, and the device inventory. Share: nothing, and says so | [Volume](Volume.md#volume-in-each-mode) and [below](#mode-a-options) |
 | **Network** | **Advertise on LAN**, the read-only **Control port** and **IPC port** rows, then **Web access**, **Port** and **Local only** | [Discovery and Pairing](Discovery-and-Pairing.md), [Web Access](Web-Access.md) |
 | **General** | **Name**, **Fingerprint**, **Start at login**, **Launch target**, **Config folder**, **Permissions**, **Shortcuts** | below |
-| **About** | App name, version, and a link to this wiki | — |
+| **About** | App name, version, update check with **What's new**, and a link to this wiki | [below](#about) |
 
 Two controls that people look for on this page are not on it: the **language**
 menu and the **appearance** (theme) menu live in the top bar. See
@@ -38,13 +38,18 @@ than pretending to work.
 
 ## Mode A options
 
-Two switches and a list, shown only while Mode A is selected.
+Five switches and a list, shown only while Mode A is selected.
 
 | Control | Effect |
 |---|---|
 | **Sync volume** | Follows the peer's volume rather than keeping the two independent. See [Volume](Volume.md#volume-in-each-mode). |
 | **Mute locally** | Mutes this machine's own output when a session opens. With **Sync volume** also on, the card says so in place: only the level syncs, and mute stays local. |
+| **Send to peer speakers on launch** | Off by default. Opens a speaker stream to every online peer that offers that direction when the app connects. |
+| **Take peer microphone on launch** | Off by default. Opens a microphone stream from every online peer that offers that direction when the app connects. |
+| **Restore last streams on launch** | Off by default. Reopens the streams that were running when the app last quit. |
 | The audio-bridge list | Read-only detection status for third-party virtual cables, plus vendor links. NetworkAudio never installs one for you, so there is no install button here. Choosing *which* bridge to use is per peer and lives on the peer's card, not here. See [Operating Modes](Operating-Modes.md). |
+
+The launch switches use the same retry rule. A failed stream is retried after 3, 6 and 12 seconds, then stops. A permission, mode or audio-source error stops at once and is not retried. While waiting or after the final failure, the peer card shows the reason in plain text. Clicking a stream switch by hand, or turning a launch switch off, cancels a pending retry.
 
 Each detected bridge shows one of three tags: **Detected**, **Not an output**
 (installed, but the service cannot open it as an output device — it will not
@@ -334,8 +339,13 @@ unrecognised value falls back to `zh-CN`.
 
 ## About
 
-App name, tagline, the build version, and a link to this wiki. The version shown
-here is the one to quote in a bug report. If it renders as `—`, the build did
+App name, tagline, the build version, a link to this wiki, and the update check.
+Opening the card checks GitHub for a newer release. When one exists, the card
+shows **What's new** with the short changelog from that release and an install
+button. The app also checks once at each launch and shows a short notice with
+the new version number if one is available.
+
+The version shown here is the one to quote in a bug report. If it renders as `—`, the build did
 not have a version stamped in — NetworkAudio shows a dash rather than inventing one.
 
 NetworkAudio has four independent version numbers (app, audio service, macOS driver

@@ -275,6 +275,9 @@ pub enum CtlCmd {
         /// mode A: open the microphone stream from online peers when the App starts
         #[arg(long)]
         auto_start_microphone_stream: Option<bool>,
+        /// mode A: reopen the streams that were active at the last quit
+        #[arg(long)]
+        restore_streams_on_launch: Option<bool>,
         /// Share mode: pin an input device by its id (listed by the App, or
         /// `{ id, name }` from `devices.inputs.list`). An empty value follows
         /// the system default microphone again.
@@ -833,9 +836,13 @@ fn request_for(cmd: &CtlCmd) -> Result<(&'static str, Value)> {
             keep_awake_lid_closed,
             auto_start_speaker_stream,
             auto_start_microphone_stream,
+            restore_streams_on_launch,
             share_input_device,
         } => {
             let mut p = serde_json::Map::new();
+            if let Some(v) = restore_streams_on_launch {
+                p.insert("restore_streams_on_launch".into(), json!(v));
+            }
             if let Some(v) = auto_start_speaker_stream {
                 p.insert("auto_start_speaker_stream".into(), json!(v));
             }
@@ -1398,6 +1405,7 @@ fn summarize(cmd: &CtlCmd, v: &Value) {
                  share_device_facts={} present_physical_devices={} \
                  keep_awake_lid_closed={} \
                  auto_start_speaker_stream={} auto_start_microphone_stream={} \
+                 restore_streams_on_launch={} \
                  virtual devices {}/{}",
                 val_str(v, "mode"),
                 val_str(v, "effective_mode"),
@@ -1420,6 +1428,7 @@ fn summarize(cmd: &CtlCmd, v: &Value) {
                 val_bool(v, "keep_awake_lid_closed"),
                 val_bool(v, "auto_start_speaker_stream"),
                 val_bool(v, "auto_start_microphone_stream"),
+                val_bool(v, "restore_streams_on_launch"),
                 val_u64(v, "hal_used"),
                 val_u64(v, "hal_capacity"),
             ));
@@ -1765,6 +1774,11 @@ mod tests {
             (
                 "auto_start_microphone_stream",
                 "--auto-start-microphone-stream=true",
+                json!(true),
+            ),
+            (
+                "restore_streams_on_launch",
+                "--restore-streams-on-launch=true",
                 json!(true),
             ),
             // Empty is the only always-valid value here: a pinned device must

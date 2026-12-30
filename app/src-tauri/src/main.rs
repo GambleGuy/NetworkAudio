@@ -12,6 +12,8 @@ use serde::{Deserialize, Serialize};
 #[cfg(target_os = "macos")]
 use tauri::menu::MenuItemKind;
 use tauri::menu::{Menu, MenuItem, PredefinedMenuItem};
+#[cfg(not(target_os = "macos"))]
+use tauri::menu::CheckMenuItem;
 // macOS builds its status item on `tray-icon` + `muda` directly (see mac_tray);
 // only the other platforms go through Tauri's tray wrapper.
 #[cfg(not(target_os = "macos"))]
@@ -57,6 +59,24 @@ const SETTINGS_MENU_ACCELERATOR: &str = "CmdOrCtrl+Comma";
 
 /// Tray id, so `set_tray_status` can find the icon again to re-skin it.
 const TRAY_ID: &str = "main";
+
+/// DOM event the tray's stream toggle items dispatch.
+pub(crate) const TRAY_TOGGLE_EVENT: &str = "audiohub://tray-toggle-stream";
+
+fn dispatch_tray_stream_toggle(app: &AppHandle, kind: &str) {
+    let Some(window) = app.get_webview_window(MAIN_WINDOW) else {
+        return;
+    };
+    let (Ok(event), Ok(detail)) = (
+        serde_json::to_string(TRAY_TOGGLE_EVENT),
+        serde_json::to_string(&serde_json::json!({ "kind": kind })),
+    ) else {
+        return;
+    };
+    let _ = window.eval(format!(
+        "window.dispatchEvent(new CustomEvent({event},{{detail:{detail}}}))"
+    ));
+}
 
 fn warn(msg: &str) {
     eprintln!("[audiohub] {msg}");
@@ -935,6 +955,20 @@ impl NativeLocale {
         }
     }
 
+    fn speakers(self) -> &'static str {
+        match self {
+            Self::ZhCn => "对方扬声器",
+            Self::EnUs => "Peer speakers",
+        }
+    }
+
+    fn mic(self) -> &'static str {
+        match self {
+            Self::ZhCn => "对方麦克风",
+            Self::EnUs => "Peer mic",
+        }
+    }
+
     fn quit_ui(self) -> &'static str {
         match self {
             Self::ZhCn => "退出界面（音频服务继续运行）",
@@ -985,6 +1019,8 @@ fn stored_native_locale() -> NativeLocale {
 struct TrayItems {
     show: MenuItem<tauri::Wry>,
     status: MenuItem<tauri::Wry>,
+    spk: CheckMenuItem<tauri::Wry>,
+    mic: CheckMenuItem<tauri::Wry>,
     quit_ui: MenuItem<tauri::Wry>,
     quit_all: MenuItem<tauri::Wry>,
 }
@@ -1251,6 +1287,10 @@ fn set_tray_status(
     locale: Option<String>,
     volume: Option<f64>,
     muted: Option<bool>,
+    spk_on: Option<bool>,
+    mic_on: Option<bool>,
+    spk_available: Option<bool>,
+    mic_available: Option<bool>,
 ) {
     let locale = locale
         .as_deref()
@@ -1274,6 +1314,10 @@ fn set_tray_status(
             icon: st.map(|state| (state, th)),
             volume,
             muted: muted.unwrap_or(false),
+            spk_on: spk_on.unwrap_or(false),
+            mic_on: mic_on.unwrap_or(false),
+            spk_available: spk_available.unwrap_or(false),
+            mic_available: mic_available.unwrap_or(false),
         },
     );
     #[cfg(not(target_os = "macos"))]
@@ -1284,6 +1328,12 @@ fn set_tray_status(
         if let Some(items) = app.try_state::<TrayItems>() {
             let _ = items.show.set_text(locale.show());
             let _ = items.status.set_text(locale.status(online, port));
+            let _ = items.spk.set_text(locale.speakers());
+            let _ = items.mic.set_text(locale.mic());
+            let _ = items.spk.set_checked(spk_on.unwrap_or(false));
+            let _ = items.mic.set_checked(mic_on.unwrap_or(false));
+            let _ = items.spk.set_enabled(spk_on.unwrap_or(false) || spk_available.unwrap_or(false));
+            let _ = items.mic.set_enabled(mic_on.unwrap_or(false) || mic_available.unwrap_or(false));
             let _ = items.quit_ui.set_text(locale.quit_ui());
             let _ = items.quit_all.set_text(locale.quit_all());
         }
@@ -1470,6 +1520,8 @@ fn build_tray(app: &AppHandle) -> tauri::Result<()> {
     let show = MenuItem::with_id(app, "show", locale.show(), true, None::<&str>)?;
     // Informational only; disabled so it cannot be "clicked".
     let status = MenuItem::with_id(app, "status", locale.connecting(), false, None::<&str>)?;
+    let spk = CheckMenuItem::with_id(app, "toggle_spk", locale.speakers(), false, false, None::<&str>)?;
+    let mic = CheckMenuItem::with_id(app, "toggle_mic", locale.mic(), false, false, None::<&str>)?;
     let quit_ui_item = MenuItem::with_id(app, "quit_ui", locale.quit_ui(), true, None::<&str>)?;
     let quit_all = MenuItem::with_id(app, "quit_all", locale.quit_all(), true, None::<&str>)?;
     let menu = Menu::with_items(
@@ -1478,6 +1530,8 @@ fn build_tray(app: &AppHandle) -> tauri::Result<()> {
             &show,
             &PredefinedMenuItem::separator(app)?,
             &status,
+            &spk,
+            &mic,
             &PredefinedMenuItem::separator(app)?,
             &quit_ui_item,
             &quit_all,
@@ -1487,6 +1541,8 @@ fn build_tray(app: &AppHandle) -> tauri::Result<()> {
     app.manage(TrayItems {
         show: show.clone(),
         status: status.clone(),
+        spk: spk.clone(),
+        mic: mic.clone(),
         quit_ui: quit_ui_item.clone(),
         quit_all: quit_all.clone(),
     });
@@ -1507,6 +1563,8 @@ fn build_tray(app: &AppHandle) -> tauri::Result<()> {
         .show_menu_on_left_click(true)
         .on_menu_event(|app, event| match event.id().as_ref() {
             "show" => show_main(app),
+            "toggle_spk" => dispatch_tray_stream_toggle(app, "spk"),
+            "toggle_mic" => dispatch_tray_stream_toggle(app, "mic"),
             "quit_ui" => app.exit(0),
             "quit_all" => {
                 let app = app.clone();
@@ -1670,6 +1728,8 @@ fn main() {
             match event.id().as_ref() {
                 SETTINGS_MENU_ID => open_native_settings(app),
                 mac_tray::SHOW_ID => show_main(app),
+                mac_tray::TOGGLE_SPK_ID => dispatch_tray_stream_toggle(app, "spk"),
+                mac_tray::TOGGLE_MIC_ID => dispatch_tray_stream_toggle(app, "mic"),
                 mac_tray::QUIT_UI_ID => app.exit(0),
                 mac_tray::QUIT_ALL_ID => {
                     let app = app.clone();

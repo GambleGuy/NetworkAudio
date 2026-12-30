@@ -60,6 +60,16 @@ describe('release payload', () => {
   });
 });
 
+describe('release notes', () => {
+  it('extracts short changelog lines from the What\'s Changed section', () => {
+    const body = `> warning\n\n| file | bytes | sha256 |\n\n## What's Changed\n* Add auto-start switches by @GambleGuy in https://github.com/GambleGuy/NetworkAudio/pull/12\n* Fix tray menu ([details](https://example.test)) by @GambleGuy in https://github.com/x/y/pull/13\n\n**Full Changelog**: https://github.com/x/y/compare/a...b`;
+    expect(parseRelease({ ...release, body })?.notes).toEqual([
+      'Add auto-start switches',
+      'Fix tray menu (details)',
+    ]);
+  });
+});
+
 describe('checkForUpdate', () => {
   it('reports an available update with the platform asset', async () => {
     const result = await checkForUpdate('1.0.3', { fetchImpl: fakeFetch(release), mac: true });
@@ -69,6 +79,7 @@ describe('checkForUpdate', () => {
       url: 'https://example.test/NetworkAudio-1.0.4.dmg',
       sha256: dmgSha,
       releaseUrl: release.html_url,
+      notes: [],
     });
     expect(LATEST_RELEASE_API).toContain('GambleGuy/NetworkAudio');
   });

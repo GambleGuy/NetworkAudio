@@ -916,6 +916,11 @@ export interface DaemonSettings {
    */
   auto_start_microphone_stream?: boolean;
   /**
+   * Mode A: reopen the streams that were active at the last quit.
+   * Absent from an older daemon reads as off.
+   */
+  restore_streams_on_launch?: boolean;
+  /**
    * Share mode: pinned input device id. Empty = system default microphone.
    * While the pinned device is disconnected the microphone is off.
    */

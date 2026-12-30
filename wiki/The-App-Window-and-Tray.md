@@ -46,6 +46,8 @@ The icon is a menu, not a window toggle.
 | **Open NetworkAudio** | shows the window |
 | *(separator)* | |
 | **Status: Online · Port 47810** | not clickable; see below |
+| **Peer speakers** | checkable; opens or closes this machine's speaker stream — see [The stream switches](#the-stream-switches) |
+| **Peer mic** | checkable; opens or closes this machine's microphone stream — see [The stream switches](#the-stream-switches) |
 | *(separator)* | |
 | **Peer volume** + slider | macOS only, and only sometimes — see [The peer volume row](#the-peer-volume-row-macos-only) |
 | *(separator)* | |
@@ -74,6 +76,18 @@ This line reports the **interface's view of the local service**, not any peer.
 "Offline" with audio still playing means the service is fine and only the window
 lost its connection. If it stays Offline, see
 [Troubleshooting](Troubleshooting.md#the-interface-never-connects).
+
+### The stream switches
+
+**Peer speakers** and **Peer mic** are the same two controls as on the peer card.
+A checkmark means this machine has that stream open.
+
+They work only in Mode A. An entry is greyed out when the app is offline, in
+another mode, or no online peer offers that direction. When a stream of that
+kind is already open, the entry stays usable so you can close it. A click closes
+every open stream of that kind; otherwise it opens one to the first online peer
+that offers the direction. A manual switch also cancels a pending launch retry
+for that stream.
 
 ### The icon
 

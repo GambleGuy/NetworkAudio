@@ -2,7 +2,7 @@
 
 NetworkAudio ships a command-line binary alongside the app. Most of it duplicates
 what the interface does — but a few things have **no interface at all in
-1.0.11**, and those are the reason this page exists.
+1.0.12**, and those are the reason this page exists.
 
 Everything under `audiohub ctl` talks to the running audio service over the same
 local channel the interface uses, so a change made here shows up in the window
@@ -48,7 +48,7 @@ starting NetworkAudio, `2` means the request itself was wrong.
 
 ---
 
-## What has no interface in 1.0.11
+## What has no interface in 1.0.12
 
 These are the only reasons to reach for the CLI in normal use.
 
@@ -203,15 +203,15 @@ After a tier write the command tells you which of three things happened:
 | written | stored; it applies at the next connection |
 
 A peer left on `inbound_only` sits in a third state — not offline, but expected
-to arrive. **The 1.0.11 interface does not distinguish that from offline**, so
+to arrive. **The 1.0.12 interface does not distinguish that from offline**, so
 that peer's card reads as disconnected between sessions even though the setup is
 correct.
 
 ### Settings
 
 `ctl settings` reaches every machine-wide setting the service accepts — the same
-twelve the interface writes. [Settings Reference](Settings-Reference.md) explains
-what each one does; this is only the flag spelling.
+settings the interface writes. [Settings Reference](Settings-Reference.md)
+explains what each one does; this is only the flag spelling.
 
 | Flag | Values |
 |---|---|
@@ -221,6 +221,9 @@ what each one does; this is only the flag spelling.
 | `--mark-offline-devices` | `true` / `false` |
 | `--mode-a-volume-sync` | `true` / `false` |
 | `--mode-a-mute-local` | `true` / `false` |
+| `--auto-start-speaker-stream` | `true` / `false` — **Send to peer speakers on launch** |
+| `--auto-start-microphone-stream` | `true` / `false` — **Take peer microphone on launch** |
+| `--restore-streams-on-launch` | `true` / `false` — **Restore last streams on launch** |
 | `--discovery-announce` | `true` / `false` — **Advertise on LAN** |
 | `--airplay-enabled` | `true` / `false` |
 | `--airplay-name` | advertised receiver name; empty follows the machine name |

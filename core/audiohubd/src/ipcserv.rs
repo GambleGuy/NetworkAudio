@@ -663,6 +663,7 @@ fn dispatch(inner: &Arc<DaemonInner>, method: &str, params: &Value) -> Result<Va
                     "auto_start_microphone_stream",
                     auto_start_microphone_stream
                 );
+                set_bool!("restore_streams_on_launch", restore_streams_on_launch);
                 if let Some(v) = params.get("discovery_announce").and_then(Value::as_bool) {
                     next.discovery_announce = v;
                 }
@@ -1313,6 +1314,7 @@ fn settings_view(inner: &Arc<DaemonInner>) -> DaemonSettings {
         keep_awake_lid_closed: s.keep_awake_lid_closed,
         auto_start_speaker_stream: s.auto_start_speaker_stream,
         auto_start_microphone_stream: s.auto_start_microphone_stream,
+        restore_streams_on_launch: s.restore_streams_on_launch,
         share_input_device: s.share_input_device.clone(),
         share_input_device_name,
         share_input_device_present,

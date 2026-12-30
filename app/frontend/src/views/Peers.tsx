@@ -31,6 +31,8 @@ import { fmt } from '../lib/fmt';
 import { presentationLabel } from '../lib/presentation';
 import type { PresentationLabel } from '../lib/presentation';
 import { createBusySet, useTick } from '../lib/hooks';
+import type { MsgKey } from '../i18n';
+import type { AutoStartReason } from '../lib/autoStreamStart';
 import { t, joinPhrases } from '../i18n';
 import { actions, getState, useStore } from '../state/store';
 import type { AppState } from '../state/store';
@@ -38,11 +40,19 @@ import {
   isModeB, isShareMode, peerAudioDirectionAvailable, peerDeviceRows,
   peerHasNoAudioDirections, halReasonText, peerUnusableText,
 } from '../state/mode';
-import { refreshPeers, refreshSessions, rpc } from '../state/connection';
+import { cancelAutoStart, refreshPeers, refreshSessions, rpc } from '../state/connection';
 import type { PeerState, SessionInfo } from '../ipc/types';
 
 // 进行中的通路操作（`${fp}:mic` / `${fp}:spk`），也是开关 pending 态的唯一判据。
 const busy = createBusySet();
+
+const AUTO_REASON_KEY: Record<AutoStartReason, MsgKey> = {
+  permission: 'peers.autoStart.reason.permission',
+  peerOffline: 'peers.autoStart.reason.peerOffline',
+  mode: 'peers.autoStart.reason.mode',
+  source: 'peers.autoStart.reason.source',
+  unknown: 'peers.autoStart.reason.unknown',
+};
 
 // mic / monitor / bridge 操作的是同一条 mic 通路，必须共用一把锁，否则会互相关掉
 // 对方刚开的会话。spk / source / backend 同理，共用 spk 那一把。
@@ -88,6 +98,7 @@ async function settle(key: string): Promise<void> {
 async function toggleSession(fp: string, kind: 'mic' | 'spk', want: boolean): Promise<void> {
   const key = busyKey(fp, kind);
   if (busy.has(key)) return;
+  cancelAutoStart(fp, kind);
   busy.add(key);
   try {
     if (want) {
@@ -347,6 +358,9 @@ function PeerCard({ peer, modeB, share }: { peer: PeerState; modeB: boolean; sha
   const spkSource = useStore((s) => normalizeSource(s.spkSourcePref[fp]));
   const spkBackend = useStore((s) => s.spkBackendPref[fp] || '');
   const spkFault = useStore((s) => s.spkFault[fp] || '');
+  const autoStartFaults = useStore((s) => s.autoStartFault);
+  const autoFaults = Object.values(autoStartFaults).filter((f) => f.peer === fp);
+  useTick(1000, autoFaults.some((f) => f.status === 'retrying' && f.retryAt != null));
   // 系统音频录制授权。取不到（还没探测 / daemon 不报这一项）就传 null，控件不提示——
   // 「不知道」不能渲染成「你还没授权」。
   const sysPerm = useStore((s) => s.permissions.list.find((p) => p.id === 'system_audio') || null);
@@ -455,6 +469,34 @@ function PeerCard({ peer, modeB, share }: { peer: PeerState; modeB: boolean; sha
             : t('peers.card.inboundMic')}
         </span>
       </div>
+
+      {/* Auto-start outcome: why the stream is not up, and when it retries. */}
+      {autoFaults.length > 0 ? (
+        <div className="peer-auto-faults" data-testid={`auto-start-status-${fp}`} role="status">
+          {autoFaults.map((f) => {
+            const stream = t(f.kind === 'spk' ? 'peers.card.sendSpk' : 'peers.card.takeMic');
+            const reason = t(AUTO_REASON_KEY[f.reason]);
+            const remain = f.retryAt != null
+              ? Math.max(0, Math.ceil((f.retryAt - Date.now()) / 1000))
+              : null;
+            const text = f.status === 'failed'
+              ? t('peers.autoStart.failed', { stream, reason })
+              : remain != null
+                ? t('peers.autoStart.retrying', { stream, reason, s: String(remain) })
+                : t('peers.autoStart.retryingNow', { stream, reason });
+            return (
+              <p
+                key={f.kind}
+                className={`peer-auto-fault ${f.status}`}
+                data-testid={`auto-start-${f.kind}-${fp}`}
+              >
+                <span className={`dot ${f.status === 'failed' ? 'offline' : 'connecting'}`} />
+                <span>{text}</span>
+              </p>
+            );
+          })}
+        </div>
+      ) : null}
 
       {/* 控制通道断了但没被解除配对：daemon 正在按退避重拨，界面必须说出来，
           否则「离线」看着就像放弃了。 */}

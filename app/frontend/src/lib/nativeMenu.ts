@@ -17,6 +17,9 @@ export const NATIVE_SETTINGS_EVENT = 'audiohub://navigate-settings';
  */
 export const TRAY_VOLUME_EVENT = 'audiohub://tray-volume';
 
+/** Event emitted by the tray's two stream toggle items. */
+export const TRAY_TOGGLE_EVENT = 'audiohub://tray-toggle-stream';
+
 export interface NativeEventTarget {
   addEventListener(event: string, handler: () => void): void;
   removeEventListener(event: string, handler: () => void): void;
@@ -68,5 +71,27 @@ export function installTrayVolume(
   target.addEventListener(TRAY_VOLUME_EVENT, handler as () => void);
   return () => {
     target.removeEventListener(TRAY_VOLUME_EVENT, handler as () => void);
+  };
+}
+
+/** Numeric payload of {@link TRAY_TOGGLE_EVENT}: only 'spk' and 'mic' are valid. */
+export function trayToggleKind(event: unknown): 'spk' | 'mic' | null {
+  const detail = (event as { detail?: unknown } | null)?.detail;
+  const raw = (detail as { kind?: unknown } | null)?.kind;
+  return raw === 'spk' || raw === 'mic' ? raw : null;
+}
+
+export function installTrayStreamToggle(
+  target: NativeEventTarget | null | undefined,
+  onKind: (kind: 'spk' | 'mic') => void,
+): () => void {
+  if (!target) return () => {};
+  const handler = (event: unknown) => {
+    const kind = trayToggleKind(event);
+    if (kind) onKind(kind);
+  };
+  target.addEventListener(TRAY_TOGGLE_EVENT, handler as () => void);
+  return () => {
+    target.removeEventListener(TRAY_TOGGLE_EVENT, handler as () => void);
   };
 }

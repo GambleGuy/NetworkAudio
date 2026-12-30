@@ -451,6 +451,14 @@ export const zhCN = {
   'peers.card.reconnectingIn': '重连中…（{s}s 后重试）',
   'peers.card.inboundMic': '对方正在取用本机麦克风',
   'peers.card.inboundMicN': '对方正在取用本机麦克风（{n} 路）',
+  'peers.autoStart.retrying': '自动启动“{stream}”未成功：{reason} · {s} 秒后重试',
+  'peers.autoStart.retryingNow': '自动启动“{stream}”未成功：{reason} · 正在重试…',
+  'peers.autoStart.failed': '自动启动“{stream}”失败：{reason}',
+  'peers.autoStart.reason.permission': '缺少音频或屏幕录制权限',
+  'peers.autoStart.reason.peerOffline': '对方无法连接',
+  'peers.autoStart.reason.mode': '当前模式不可用',
+  'peers.autoStart.reason.source': '音频来源或设备不可用',
+  'peers.autoStart.reason.unknown': '服务未给出原因',
   'peers.card.takeMic': '取对方麦克风',
   'peers.card.sendSpk': '送对方扬声器',
   'peers.card.monitor': '监听接收音频',
@@ -1109,6 +1117,8 @@ export const zhCN = {
   'settings.autoStart.speakerTitle': '启动时自动发送到对方扬声器',
   'settings.autoStart.micTitle': '启动时自动取用对方麦克风',
   'settings.autoStart.note': '在模式 A 且启动时对方在线的情况下生效。',
+  'settings.autoStart.restoreTitle': '启动时恢复上次的音频流',
+  'settings.autoStart.restoreNote': '重新打开上次退出时正在运行的音频流。',
 
   // ---- 快捷键（二级菜单：⌘/ 与「设置 › 杂项 › 快捷键」开的是同一个面板）------
   // ⚠ `settings.shortcuts.title` 已删：编辑器与速查表合并成一个面板之后，
@@ -1174,6 +1184,8 @@ export const zhCN = {
   'settings.about.title': '关于',
   'settings.about.version': '版本 {version}',
   'settings.about.updateCheck': '检查更新',
+  'settings.about.updateNotesTitle': '更新内容',
+  'update.startupHint': '有新版本 {version} — 请在 设置 › 关于 中安装',
   'settings.about.updateChecking': '正在检查更新…',
   'settings.about.updateUpToDate': '已是最新版本',
   'settings.about.updateAvailable': '有新版本 {version}',

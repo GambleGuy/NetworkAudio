@@ -15,14 +15,18 @@ import { ShortcutSheetHost, toggleShortcutSheet } from './components/ShortcutShe
 import { PermissionsSheetHost, isPermissionsSheetOpen, openPermissionsSheet } from './components/PermissionsSheet';
 import { installShortcuts } from './lib/shortcutHost';
 import { pendingSignature, readPermSeen, shouldAutoOpenPermissions } from './lib/permIntro';
-import { installNativeSettingsMenu, installTrayVolume } from './lib/nativeMenu';
+import { installNativeSettingsMenu, installTrayStreamToggle, installTrayVolume } from './lib/nativeMenu';
 import { installPointerOrigin } from './lib/pointerOrigin';
 import type { ShortcutActionId } from './lib/shortcuts';
 import { actions, getState, useStore } from './state/store';
 import { isShareMode } from './state/mode';
-import { boot, gateVisible, setTrayVolume, syncNativeAppearance, syncTray } from './state/connection';
+import { boot, gateVisible, setTrayVolume, syncNativeAppearance, syncTray, toggleTrayStream } from './state/connection';
 import { subscribeLocale, subscribeTheme } from './lib/appearanceHost';
 import { getLocale, t } from './i18n';
+import { appVersion } from './lib/appInfo';
+import { checkForUpdate } from './lib/updates';
+import { isTauri } from './ipc/endpoint';
+import { toast } from './components/Toasts';
 
 const VIEWS = {
   peers: PeersView,
@@ -119,6 +123,22 @@ export function App() {
   usePermissionIntro(gate);
 
   useEffect(() => { boot(); }, []);
+  // Quiet update hint once per launch. Failures stay silent; the About card
+  // remains the place where the user can check again.
+  useEffect(() => {
+    if (!isTauri()) return;
+    let alive = true;
+    const version = appVersion();
+    if (!version) return;
+    checkForUpdate(version)
+      .then((result) => {
+        if (alive && result.kind === 'available') {
+          toast(t('update.startupHint', { version: result.version }), 'info');
+        }
+      })
+      .catch(() => {});
+    return () => { alive = false; };
+  }, []);
   // macOS consumes Command-comma in its application menu before WebKit sees a
   // keydown. The native item emits this event, restoring/focusing the window
   // on the Rust side first. Browser mode can keep the inert listener: it has no
@@ -131,6 +151,7 @@ export function App() {
   // macOS 菜单栏那条音量滑条。与上面同一条理由：浏览器态装一个永远不会触发的
   // 监听器，比在这里查一次 Tauri 全局要可靠——壳还在启动时原生侧就可能先发事件。
   useEffect(() => installTrayVolume(window, setTrayVolume), []);
+  useEffect(() => installTrayStreamToggle(window, (kind) => void toggleTrayStream(kind)), []);
   // 记住最近一次按下的位置，好让二级菜单从那一点长出来（lib/pointerOrigin.ts）。
   // 装在根上而不是七个 Sheet 调用点各传一次：靠约定传，迟早有一个忘了传，而忘了
   // 不报错——那一扇面板只是照旧从屏幕中央缩放。

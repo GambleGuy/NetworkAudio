@@ -2006,6 +2006,11 @@ fn every_writable_setting_key_is_really_honoured() {
                 .cloned()
                 .unwrap_or(Value::Null)
         }),
+        ("restore_streams_on_launch", json!(true), &|v: &Value| {
+            v.get("restore_streams_on_launch")
+                .cloned()
+                .unwrap_or(Value::Null)
+        }),
         // Empty is the only always-valid value here: a newly pinned device
         // must be connected, and the test node has no real input device.
         ("share_input_device", json!(""), &|v: &Value| {

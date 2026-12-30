@@ -23,6 +23,7 @@ export interface LatestRelease {
   version: string;
   htmlUrl: string;
   assets: ReleaseAsset[];
+  notes: string[];
 }
 
 export type UpdateResult =
@@ -33,6 +34,7 @@ export type UpdateResult =
       url: string;
       sha256: string | null;
       releaseUrl: string;
+      notes: string[];
     };
 
 /** Numeric major.minor.patch, ignoring a leading `v` and any suffix. */
@@ -64,6 +66,33 @@ export function releaseChecksums(body: unknown): Map<string, string> {
   return checksums;
 }
 
+/** Short changelog lines from the release body (GitHub's "What's Changed"). */
+export function releaseNotes(body: unknown): string[] {
+  if (typeof body !== 'string') return [];
+  const lines = body.split(/\r?\n/);
+  const start = lines.findIndex((line) => /^##\s+what'?s changed\s*$/i.test(line.trim()));
+  if (start < 0) return [];
+  const notes: string[] = [];
+  for (const raw of lines.slice(start + 1)) {
+    const line = raw.trim();
+    if (!line) {
+      if (notes.length) break;
+      continue;
+    }
+    if (line.startsWith('#')) break;
+    const item = /^[*-]\s+(.+)$/.exec(line);
+    if (!item) continue;
+    const text = item[1]
+      .replace(/\s+by\s+@\S+\s+in\s+https?:\/\/\S+/i, '')
+      .replace(/\[([^\]]+)\]\([^)]+\)/g, '$1')
+      .trim();
+    if (!text) continue;
+    notes.push(text.length > 200 ? `${text.slice(0, 197)}…` : text);
+    if (notes.length >= 8) break;
+  }
+  return notes;
+}
+
 export function parseRelease(payload: unknown): LatestRelease | null {
   if (!payload || typeof payload !== 'object') return null;
   const record = payload as Record<string, unknown>;
@@ -87,7 +116,7 @@ export function parseRelease(payload: unknown): LatestRelease | null {
       }
     }
   }
-  return { version, htmlUrl, assets };
+  return { version, htmlUrl, assets, notes: releaseNotes(record.body) };
 }
 
 export function platformAsset(assets: ReleaseAsset[], mac: boolean): ReleaseAsset | null {
@@ -123,6 +152,7 @@ export async function checkForUpdate(
     url: asset ? asset.url : release.htmlUrl,
     sha256: asset ? asset.sha256 : null,
     releaseUrl: release.htmlUrl,
+    notes: release.notes,
   };
 }
 
