@@ -686,7 +686,10 @@ fn dispatch(inner: &Arc<DaemonInner>, method: &str, params: &Value) -> Result<Va
                         "share_input_device must be at most 512 characters and contain no control characters"
                     );
                     let id = raw.trim();
-                    if id.is_empty() {
+                    if id == audiohub_core::audio::SHARE_INPUT_AUTO {
+                        next.share_input_device = audiohub_core::audio::SHARE_INPUT_AUTO.to_string();
+                        next.share_input_device_name.clear();
+                    } else if id.is_empty() {
                         next.share_input_device.clear();
                         next.share_input_device_name.clear();
                     } else {
@@ -1251,21 +1254,25 @@ fn settings_view(inner: &Arc<DaemonInner>) -> DaemonSettings {
         (st.capacity, st.device_count())
     };
     let airplay_live = inner.airplay.live_status();
-    let (share_input_device_name, share_input_device_present) =
-        if s.share_input_device.is_empty() {
-            (None, false)
-        } else {
-            let live = audiohub_core::audio::list_input_device_choices()
-                .into_iter()
-                .find(|c| c.id == s.share_input_device);
-            match live {
-                Some(hit) => (Some(hit.name), true),
-                None => (
-                    Some(s.share_input_device_name.clone()).filter(|n| !n.is_empty()),
-                    false,
-                ),
-            }
-        };
+    let (share_input_device_name, share_input_device_present) = if s.share_input_device.is_empty() {
+        (None, false)
+    } else if s.share_input_device == audiohub_core::audio::SHARE_INPUT_AUTO {
+        match audiohub_core::audio::auto_share_input_choice() {
+            Some(hit) => (Some(hit.name), true),
+            None => (None, false),
+        }
+    } else {
+        let live = audiohub_core::audio::list_input_device_choices()
+            .into_iter()
+            .find(|c| c.id == s.share_input_device);
+        match live {
+            Some(hit) => (Some(hit.name), true),
+            None => (
+                Some(s.share_input_device_name.clone()).filter(|n| !n.is_empty()),
+                false,
+            ),
+        }
+    };
     // What the microphone picker should name next to "system default": the
     // input Share mode will really serve while no device is pinned.
     let share_input_default_name = audiohub_core::audio::default_input_name();

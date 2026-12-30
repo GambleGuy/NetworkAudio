@@ -437,6 +437,56 @@ pub fn input_device_present(id: &str) -> bool {
     list_input_device_choices().iter().any(|c| c.id == id)
 }
 
+/// Automatic Share-mode microphone selector: prefer a connected Scarlett,
+/// otherwise use the built-in microphone.
+pub const SHARE_INPUT_AUTO: &str = "auto";
+
+fn is_scarlett_choice(c: &InputDeviceChoice) -> bool {
+    c.name.to_lowercase().contains("scarlett") || c.id.to_lowercase().contains("scarlett")
+}
+
+fn is_builtin_microphone(c: &InputDeviceChoice) -> bool {
+    c.id.eq_ignore_ascii_case("BuiltInMicrophoneDevice")
+        || c.id.to_lowercase().contains("builtinmicrophone")
+        || {
+            let n = c.name.to_lowercase();
+            (n.contains("macbook") || n.contains("built-in") || n.contains("builtin"))
+                && (n.contains("micro") || n.contains("mikrofon"))
+        }
+}
+
+/// The input that automatic Share mode would use right now, if any.
+pub fn auto_share_input_choice() -> Option<InputDeviceChoice> {
+    let choices = list_input_device_choices();
+    choices
+        .iter()
+        .find(|c| is_scarlett_choice(c))
+        .or_else(|| choices.iter().find(|c| is_builtin_microphone(c)))
+        .cloned()
+}
+
+/// The concrete input id a Share-mode selector resolves to right now. An empty
+/// selector and an automatic selector with no candidate both resolve to empty,
+/// which opens the system default.
+pub fn effective_share_input_id(selector: &str) -> String {
+    if selector == SHARE_INPUT_AUTO {
+        auto_share_input_choice()
+            .map(|c| c.id)
+            .unwrap_or_default()
+    } else {
+        selector.to_string()
+    }
+}
+
+/// Whether Share mode currently has an input to offer for `selector`.
+pub fn share_input_available(selector: &str) -> bool {
+    if selector == SHARE_INPUT_AUTO {
+        auto_share_input_choice().is_some()
+    } else {
+        input_device_present(selector)
+    }
+}
+
 /// Every device with its UID and AudioObjectID, raw enumeration order,
 /// duplicates kept. Like the name listings this only reads properties, so it
 /// never opens a unit and never trips a permission prompt.

@@ -1088,7 +1088,8 @@ export const zhCN = {
   'settings.presentation.providerTitle': '向对端共享本机默认设备信息',
   'settings.presentation.providerNote': '发送默认设备的名称与类型，不含序列号等硬件标识；可随时关闭。',
   'settings.share.inputTitle': '麦克风',
-  'settings.share.inputNote': '共享模式下向对端提供的输入设备。所选设备断开后麦克风保持关闭，设备恢复后自动重新启用。',
+  'settings.share.inputNote': '共享模式下向对端提供的输入设备。自动会优先选择 Scarlett，没有时使用内置麦克风。',
+  'settings.share.inputAuto': '自动（优先 Scarlett，否则内置麦克风）',
   'settings.share.inputDefault': '系统默认',
   'settings.share.inputDisconnected': '未连接',
 

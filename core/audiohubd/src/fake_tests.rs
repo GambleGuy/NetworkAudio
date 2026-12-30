@@ -36,6 +36,11 @@ const SPK2: &str = "fake-spk-2";
 const MIC1_HZ: f64 = 1000.0;
 const MIC2_HZ: f64 = 1500.0;
 const TONE_HZ: f64 = 1000.0;
+const BUILTIN_UID: &str = "BuiltInMicrophoneDevice";
+const SCARLETT_UID: &str =
+    "AppleUSBAudioEngine:Focusrite:Scarlett Solo 4th Gen:SERIAL:1,2";
+const BUILTIN_HZ: f64 = 900.0;
+const SCARLETT_HZ: f64 = 1500.0;
 
 /// Analysis window for "is the tone there right now".
 const WINDOW_MS: u32 = 200;
@@ -444,6 +449,107 @@ fn open_pinned_mic(a: &Node, b: &Node) {
             "monitor": true, "verify_freq": MIC2_HZ
         }),
     );
+}
+
+fn auto_world() -> FakeWorldCfg {
+    let mut builtin = FakeDeviceCfg::input(
+        BUILTIN_UID,
+        48_000,
+        1,
+        FakeSourceCfg::sine(BUILTIN_HZ, 0.25),
+    );
+    builtin.name = Some("MacBook Pro-Mikrofon".into());
+    let mut scarlett = FakeDeviceCfg::input(
+        SCARLETT_UID,
+        48_000,
+        1,
+        FakeSourceCfg::sine(SCARLETT_HZ, 0.25),
+    );
+    scarlett.name = Some("Scarlett Solo 4th Gen".into());
+    FakeWorldCfg {
+        schema: Some(SCHEMA.to_string()),
+        dir: None,
+        devices: vec![
+            builtin,
+            scarlett,
+            FakeDeviceCfg::output(SPK1, 48_000, 2),
+        ],
+        default_input: Some(BUILTIN_UID.to_string()),
+        default_output: Some(SPK1.to_string()),
+    }
+}
+
+/// Automatic Share input: prefer the connected Scarlett, fall back to the
+/// built-in microphone while it is gone, and switch back when it returns —
+/// all while one microphone session stays open and advertised.
+#[test]
+fn fake_share_input_auto_prefers_scarlett_and_switches_live() {
+    let guard = fake::install(auto_world()).expect("install fake world");
+    let (a, b) = linked();
+
+    let view = b.ok(methods::SETTINGS_SET, json!({ "share_input_device": "auto" }));
+    assert_eq!(view["share_input_device"], json!("auto"));
+    assert_eq!(view["share_input_device_present"], json!(true));
+    assert_eq!(view["share_input_device_name"], json!("Scarlett Solo 4th Gen"));
+
+    a.ok(
+        methods::SESSION_OPEN,
+        json!({
+            "peer": b.fingerprint(), "kind": KIND_MIC, "source": SOURCE_MIC,
+            "monitor": true, "verify_freq": SCARLETT_HZ
+        }),
+    );
+    eventually_within(
+        START_BUDGET,
+        "the Scarlett is the automatic Share input",
+        || tone_present(&guard, SPK1, SCARLETT_HZ),
+    );
+    assert!(
+        !tone_present(&guard, SPK1, BUILTIN_HZ),
+        "the built-in microphone was served while the Scarlett was present"
+    );
+
+    // Unplug the Scarlett while the session runs: the built-in microphone takes
+    // over, the microphone stays offered and the session stays open.
+    b.inject(json!({ "action": "remove_device", "uid": SCARLETT_UID }));
+    eventually_within(
+        RECOVERY_BUDGET,
+        "the built-in microphone takes over while the Scarlett is gone",
+        || tone_present(&guard, SPK1, BUILTIN_HZ),
+    );
+    let view = b.ok(methods::SETTINGS_GET, json!({}));
+    assert_eq!(view["share_input_device_present"], json!(true));
+    assert_eq!(view["share_input_device_name"], json!("MacBook Pro-Mikrofon"));
+    assert!(
+        a.recv_session(KIND_MIC).is_some(),
+        "the microphone session closed during the automatic fallback"
+    );
+
+    // Plug the Scarlett back in: the running session switches back to it.
+    let mut scarlett = FakeDeviceCfg::input(
+        SCARLETT_UID,
+        48_000,
+        1,
+        FakeSourceCfg::sine(SCARLETT_HZ, 0.25),
+    );
+    scarlett.name = Some("Scarlett Solo 4th Gen".into());
+    b.inject(json!({
+        "action": "add_device",
+        "device": serde_json::to_value(scarlett).expect("device config")
+    }));
+    eventually_within(
+        RECOVERY_BUDGET,
+        "the automatic Share input returns to the Scarlett",
+        || tone_present(&guard, SPK1, SCARLETT_HZ),
+    );
+    assert!(
+        a.recv_session(KIND_MIC).is_some(),
+        "the microphone session closed when returning to the Scarlett"
+    );
+    assert_no_native_touch(&guard);
+    drop(a);
+    drop(b);
+    assert_no_native_touch(&guard);
 }
 
 /// PR#1: the capture stream dies while the default input is unchanged.

@@ -1625,13 +1625,20 @@ fn build_source(
             FRAME_MS as u32,
         ))),
         SourceSpec::Mic => {
-            // Share-mode pin: empty follows the system default. A pinned
-            // device that is gone fails the build instead of falling back.
-            let pin = lk(&inner.settings).share_input_device.clone();
+            // Share-mode selector: empty follows the system default, `auto`
+            // resolves to the preferred connected microphone (Scarlett, else
+            // built-in). A pinned device that is gone fails the build instead
+            // of falling back.
+            let selector = lk(&inner.settings).share_input_device.clone();
+            let pin = audiohub_core::audio::effective_share_input_id(&selector);
             // cpal 流留在**这条**线程上；跨线程走的只有 `AudioRx`。
             let (src, cap) = MicSource::open_on(&pin, FRAME_MS as u32).with_context(|| {
-                if pin.is_empty() {
+                if pin.is_empty() && selector == audiohub_core::audio::SHARE_INPUT_AUTO {
+                    "start automatic Share microphone capture (no candidate)".to_string()
+                } else if pin.is_empty() {
                     "start microphone capture".to_string()
+                } else if selector == audiohub_core::audio::SHARE_INPUT_AUTO {
+                    format!("start automatic Share microphone capture from {pin:?}")
                 } else {
                     format!("start microphone capture from pinned input {pin:?}")
                 }

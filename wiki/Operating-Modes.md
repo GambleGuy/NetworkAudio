@@ -36,6 +36,11 @@ hosts.
 This is the baseline form of the application: pure user space, no driver, no
 special privileges.
 
+In **Settings › Options**, the Share-mode **Microphone** picker can be set to
+**Automatic**. Automatic prefers a connected Scarlett, falls back to the built-in
+microphone while the Scarlett is absent, and switches back automatically when
+the Scarlett returns. Peers keep the microphone offered through the switch.
+
 **AirPlay receiving belongs to this mode too.** It is the one path that accepts
 audio from a device that is not an NetworkAudio peer at all — a phone, a tablet, some
 visitor's laptop. It runs **only** in share mode; see

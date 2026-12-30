@@ -585,15 +585,16 @@ fn local_audio_capabilities_msg(inner: &Arc<DaemonInner>) -> SessionMsg {
 
 /// What this machine can provide right now. In Share mode a pinned input
 /// replaces the system default: while the pinned device is gone the microphone
-/// is reported absent even if a default microphone exists. The daemon never
-/// falls back to another input behind the user's back.
+/// is reported absent even if a default microphone exists. The automatic
+/// selector instead follows its current choice: a connected Scarlett, or the
+/// built-in microphone when the Scarlett is absent.
 pub(crate) fn local_audio_presence(
     inner: &Arc<DaemonInner>,
 ) -> audiohub_core::audio::DefaultDevicePresence {
     let mut presence = audiohub_core::audio::default_device_presence();
-    let pin = lk(&inner.settings).share_input_device.clone();
-    if !pin.is_empty() {
-        presence.input = audiohub_core::audio::input_device_present(&pin);
+    let selector = lk(&inner.settings).share_input_device.clone();
+    if !selector.is_empty() {
+        presence.input = audiohub_core::audio::share_input_available(&selector);
     }
     presence
 }

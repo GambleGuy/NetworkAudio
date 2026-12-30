@@ -452,6 +452,10 @@ function ShareOptions({ writing, noSettings, onPush }: {
   const defaultName = ds?.share_input_default_name || '';
   const options = [
     {
+      value: 'auto',
+      label: t('settings.share.inputAuto'),
+    },
+    {
       value: '',
       // Say which microphone "System default" really means, so it is clear
       // what Share mode serves without pinning anything.
@@ -463,7 +467,7 @@ function ShareOptions({ writing, noSettings, onPush }: {
   ];
   // A pinned device that is unplugged stays visible so the user can see why
   // the microphone is off; it is not offered again once it returns.
-  if (pinned && !inputs.some((d) => d.id === pinned)) {
+  if (pinned && pinned !== 'auto' && !inputs.some((d) => d.id === pinned)) {
     const name = ds?.share_input_device_name || pinned;
     options.push({
       value: pinned,
