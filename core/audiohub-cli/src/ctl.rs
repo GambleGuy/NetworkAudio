@@ -269,6 +269,12 @@ pub enum CtlCmd {
         /// macOS: keep audio playing with the lid closed while on AC power
         #[arg(long)]
         keep_awake_lid_closed: Option<bool>,
+        /// mode A: open the speaker stream to online peers when the App starts
+        #[arg(long)]
+        auto_start_speaker_stream: Option<bool>,
+        /// mode A: open the microphone stream from online peers when the App starts
+        #[arg(long)]
+        auto_start_microphone_stream: Option<bool>,
         /// Share mode: pin an input device by its id (listed by the App, or
         /// `{ id, name }` from `devices.inputs.list`). An empty value follows
         /// the system default microphone again.
@@ -825,9 +831,17 @@ fn request_for(cmd: &CtlCmd) -> Result<(&'static str, Value)> {
             share_device_facts,
             present_physical_devices,
             keep_awake_lid_closed,
+            auto_start_speaker_stream,
+            auto_start_microphone_stream,
             share_input_device,
         } => {
             let mut p = serde_json::Map::new();
+            if let Some(v) = auto_start_speaker_stream {
+                p.insert("auto_start_speaker_stream".into(), json!(v));
+            }
+            if let Some(v) = auto_start_microphone_stream {
+                p.insert("auto_start_microphone_stream".into(), json!(v));
+            }
             if let Some(v) = share_input_device {
                 p.insert("share_input_device".into(), json!(v));
             }
@@ -1383,6 +1397,7 @@ fn summarize(cmd: &CtlCmd, v: &Value) {
                  autostart={} \
                  share_device_facts={} present_physical_devices={} \
                  keep_awake_lid_closed={} \
+                 auto_start_speaker_stream={} auto_start_microphone_stream={} \
                  virtual devices {}/{}",
                 val_str(v, "mode"),
                 val_str(v, "effective_mode"),
@@ -1403,6 +1418,8 @@ fn summarize(cmd: &CtlCmd, v: &Value) {
                 val_bool(v, "share_device_facts"),
                 val_bool(v, "present_physical_devices"),
                 val_bool(v, "keep_awake_lid_closed"),
+                val_bool(v, "auto_start_speaker_stream"),
+                val_bool(v, "auto_start_microphone_stream"),
                 val_u64(v, "hal_used"),
                 val_u64(v, "hal_capacity"),
             ));
@@ -1739,6 +1756,16 @@ mod tests {
                 "keep_awake_lid_closed",
                 "--keep-awake-lid-closed=false",
                 json!(false),
+            ),
+            (
+                "auto_start_speaker_stream",
+                "--auto-start-speaker-stream=true",
+                json!(true),
+            ),
+            (
+                "auto_start_microphone_stream",
+                "--auto-start-microphone-stream=true",
+                json!(true),
             ),
             // Empty is the only always-valid value here: a pinned device must
             // be connected when it is written, and the test node has no input.

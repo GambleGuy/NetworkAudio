@@ -906,6 +906,16 @@ export interface DaemonSettings {
    */
   keep_awake_lid_closed?: boolean;
   /**
+   * Mode A: open the speaker stream to online peers when the App starts.
+   * Absent from an older daemon reads as off.
+   */
+  auto_start_speaker_stream?: boolean;
+  /**
+   * Mode A: open the microphone stream from online peers when the App starts.
+   * Absent from an older daemon reads as off.
+   */
+  auto_start_microphone_stream?: boolean;
+  /**
    * Share mode: pinned input device id. Empty = system default microphone.
    * While the pinned device is disconnected the microphone is off.
    */

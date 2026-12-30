@@ -268,6 +268,10 @@ pub const SETTINGS_WRITABLE_KEYS: &[&str] = &[
     // macOS: disable lid-close sleep while playing on AC power. Writable so
     // the App switch and `ctl settings` use the same daemon-owned value.
     "keep_awake_lid_closed",
+    // Mode A: open streams automatically when the App starts. Two independent
+    // switches so the user can start only the speaker or only the mic stream.
+    "auto_start_speaker_stream",
+    "auto_start_microphone_stream",
     // Share mode: pin the input device this machine offers to peers. Empty
     // clears the pin and follows the system default again.
     "share_input_device",
@@ -429,6 +433,14 @@ pub struct DaemonSettings {
     /// power. Absent from an older daemon reads as off (it had no such guard).
     #[serde(default)]
     pub keep_awake_lid_closed: bool,
+    /// Mode A: open the speaker stream to online peers when the App starts.
+    /// Absent from an older daemon reads as off.
+    #[serde(default)]
+    pub auto_start_speaker_stream: bool,
+    /// Mode A: open the microphone stream from online peers when the App
+    /// starts. Absent from an older daemon reads as off.
+    #[serde(default)]
+    pub auto_start_microphone_stream: bool,
     /// Share mode: the pinned input device id. Empty = system default.
     #[serde(default)]
     pub share_input_device: String,

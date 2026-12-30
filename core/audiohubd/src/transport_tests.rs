@@ -1996,6 +1996,16 @@ fn every_writable_setting_key_is_really_honoured() {
                 .cloned()
                 .unwrap_or(Value::Null)
         }),
+        ("auto_start_speaker_stream", json!(true), &|v: &Value| {
+            v.get("auto_start_speaker_stream")
+                .cloned()
+                .unwrap_or(Value::Null)
+        }),
+        ("auto_start_microphone_stream", json!(true), &|v: &Value| {
+            v.get("auto_start_microphone_stream")
+                .cloned()
+                .unwrap_or(Value::Null)
+        }),
         // Empty is the only always-valid value here: a newly pinned device
         // must be connected, and the test node has no real input device.
         ("share_input_device", json!(""), &|v: &Value| {

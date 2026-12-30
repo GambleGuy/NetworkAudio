@@ -1106,6 +1106,9 @@ export const zhCN = {
   'settings.startup.unknown': '当前服务不提供开机自启接口（服务版本较旧）。',
   'settings.power.lidTitle': '接电源时合盖继续播放',
   'settings.power.lidNote': '仅在播放音频且 Mac 接通电源时生效。使用电池时合盖仍会休眠。',
+  'settings.autoStart.speakerTitle': '启动时自动发送到对方扬声器',
+  'settings.autoStart.micTitle': '启动时自动取用对方麦克风',
+  'settings.autoStart.note': '在模式 A 且启动时对方在线的情况下生效。',
 
   // ---- 快捷键（二级菜单：⌘/ 与「设置 › 杂项 › 快捷键」开的是同一个面板）------
   // ⚠ `settings.shortcuts.title` 已删：编辑器与速查表合并成一个面板之后，

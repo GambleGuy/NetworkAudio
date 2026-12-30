@@ -343,6 +343,33 @@ function ModeAOptions({ writing, noSettings, onPush }: {
           />
         )}
       />
+      <SettingRow
+        title={t('settings.autoStart.speakerTitle')}
+        note={t('settings.autoStart.note')}
+        control={(
+          <Switch
+            testid="settings-auto-start-speaker-stream"
+            label={t('settings.autoStart.speakerTitle')}
+            checked={!!(ds && ds.auto_start_speaker_stream)}
+            pending={writing > 0}
+            disabled={noSettings}
+            onToggle={(want) => void onPush({ auto_start_speaker_stream: want })}
+          />
+        )}
+      />
+      <SettingRow
+        title={t('settings.autoStart.micTitle')}
+        control={(
+          <Switch
+            testid="settings-auto-start-microphone-stream"
+            label={t('settings.autoStart.micTitle')}
+            checked={!!(ds && ds.auto_start_microphone_stream)}
+            pending={writing > 0}
+            disabled={noSettings}
+            onToggle={(want) => void onPush({ auto_start_microphone_stream: want })}
+          />
+        )}
+      />
 
       {/* 虚拟声卡桥接（spec-m4c §B / plan §7.1）：这里只报「检测到了什么」并给官网
           链接，真正的选择在主面板的对端卡片上——桥接目标是**按对端**决定的。

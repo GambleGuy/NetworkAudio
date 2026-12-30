@@ -175,6 +175,14 @@ pub(crate) struct StoredSettings {
     /// Additive field: no settings-version bump, absent reads as ON.
     #[serde(default = "keep_awake_lid_closed_by_default")]
     pub keep_awake_lid_closed: bool,
+    /// Mode A: open the speaker stream to each online peer when the App
+    /// starts. Additive field: absent reads as OFF.
+    #[serde(default)]
+    pub auto_start_speaker_stream: bool,
+    /// Mode A: open the microphone stream from each online peer when the App
+    /// starts. Additive field: absent reads as OFF.
+    #[serde(default)]
+    pub auto_start_microphone_stream: bool,
     /// Share mode: the input device this machine offers to peers. Empty means
     /// the system default (the original behaviour). Otherwise the device id —
     /// the UID on macOS, the name on Windows — see `audio::InputDeviceChoice`.
@@ -255,6 +263,10 @@ impl Default for StoredSettings {
             // doubt still falls back to the virtual look.
             present_physical_devices: present_physical_devices_by_default(),
             keep_awake_lid_closed: keep_awake_lid_closed_by_default(),
+            // OFF: a fresh install must not open audio streams without the
+            // user asking for it.
+            auto_start_speaker_stream: false,
+            auto_start_microphone_stream: false,
             // Empty: keep following the system default microphone until the
             // user pins a device.
             share_input_device: String::new(),
@@ -541,6 +553,8 @@ mod tests {
         assert!(!d.remove_virtual_on_disconnect, "plan §7.3 freezes 'keep'");
         assert!(d.mark_offline_devices);
         assert!(d.keep_awake_lid_closed, "lid-closed playback on power stays the default");
+        assert!(!d.auto_start_speaker_stream, "auto-starting streams must be opt-in");
+        assert!(!d.auto_start_microphone_stream, "auto-starting streams must be opt-in");
         // plan §7.1 calls both of these 「选项」. Both reach outside this process
         // to change a device the user is listening to; neither is a default.
         assert!(
@@ -956,6 +970,38 @@ mod tests {
         let old = StoredSettings::load(&dir);
         assert_eq!(old.share_input_device, "");
         assert_eq!(old.share_input_device_name, "");
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn auto_start_stream_switches_default_off_and_survive_the_file() {
+        let dir = tmp("autostart-streams");
+        let fresh = StoredSettings::default();
+        assert!(!fresh.auto_start_speaker_stream);
+        assert!(!fresh.auto_start_microphone_stream);
+        for (spk, mic) in [(true, false), (false, true), (true, true), (false, false)] {
+            let want = StoredSettings {
+                auto_start_speaker_stream: spk,
+                auto_start_microphone_stream: mic,
+                ..StoredSettings::default()
+            };
+            want.save(&dir).expect("save");
+            let got = StoredSettings::load(&dir);
+            assert_eq!(got.auto_start_speaker_stream, spk);
+            assert_eq!(got.auto_start_microphone_stream, mic);
+            assert_eq!(got, want);
+        }
+        // A file from before the switches reads as OFF and keeps its mode.
+        std::fs::write(
+            dir.join("settings.json"),
+            br#"{"version":6,"mode":"a","remove_virtual_on_disconnect":false,
+                 "mark_offline_devices":true}"#,
+        )
+        .expect("write old");
+        let old = StoredSettings::load(&dir);
+        assert_eq!(old.mode, Mode::A);
+        assert!(!old.auto_start_speaker_stream);
+        assert!(!old.auto_start_microphone_stream);
         let _ = std::fs::remove_dir_all(&dir);
     }
 

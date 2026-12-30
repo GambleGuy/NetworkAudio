@@ -25,8 +25,8 @@ import { PeerMetrics } from '../components/PeerMetrics';
 import { AddPeerSheet, BeDiscoveredSheet } from '../components/PairSheet';
 import { splitByDirection } from '../lib/metrics';
 import { toast } from '../components/Toasts';
-import { bridgeTargets } from '../lib/bridge';
-import { backendParam, normalizeSource, SOURCE_SYSAUDIO } from '../lib/sysaudio';
+import { normalizeSource } from '../lib/sysaudio';
+import { micParams, spkParams } from '../lib/sessionParams';
 import { fmt } from '../lib/fmt';
 import { presentationLabel } from '../lib/presentation';
 import type { PresentationLabel } from '../lib/presentation';
@@ -50,49 +50,6 @@ function busyKey(fp: string, kind: string): string {
   if (kind === 'monitor' || kind === 'bridge') return `${fp}:mic`;
   if (kind === 'source' || kind === 'backend') return `${fp}:spk`;
   return `${fp}:${kind}`;
-}
-
-// 本机取用对端麦克风的开启参数。monitor（本机监听）与 bridge（写入虚拟声卡）是
-// 同一条通路上的两个去向，daemon 允许同时开，所以两者都从偏好里读当前值。
-function micParams(fp: string): Record<string, unknown> {
-  const s = getState();
-  const p: Record<string, unknown> = { peer: fp, kind: 'mic', monitor: !!s.monitorPref[fp] };
-  const b = s.bridgePref[fp];
-  // 只在选了卡、且这张卡此刻确实可写时才带 bridge：OpenSessionParams.bridge 是
-  // Option<String>，空串或已消失的设备名都会被当成设备名去找，daemon 找不到就直接
-  // 开会话失败（规格明确禁止静默回落）。偏好本身保留：卡装回来就照旧生效。
-  if (b) {
-    if (bridgeTargets(s.daemon).some((c) => c.name === b)) p.bridge = b;
-    else toast(t('peers.bridgeUnavailable', { name: b }), 'warn');
-  }
-  return p;
-}
-
-// 本机送对端扬声器的开启参数（plan §7.1 模式 A 的扬声器方向）。
-//
-// **默认 source 是 'sysaudio'，不是 'mic'**：plan §7.1 定义模式 A 的这条通路就是
-// 「捕获本机系统默认音频送对方默认输出播放」，本机与对端同时发声。此前这里写死了
-// 'mic'，送过去的是本机麦克风——与产品语义、与设置页自己的文案都对不上。麦克风保留
-// 为可选来源，由卡片上的「共享来源」显式选择。
-//
-// backend 只在选了具体后端时才带：缺席 = daemon 的 'auto'，由它按优先级挑第一个可用的。
-// volume_sync 一律带（spec-m4b §A3-4）：daemon 只对开了它的会话接受 session.set_volume，
-// 不带就等于卡片上的音量滑块必然报错。
-//
-// ⚠ **它不是 plan §7.1 那个「与对端音量同步」开关**，不要把用户的开关接到这里。
-// 这个 `volume_sync` 是线上协商：这条扬声器流**能不能携带**音量消息。关掉它，
-// 卡片上的音量滑块与对端的音量读数一起消失，而那两样与 §7.1 的开关无关。
-// §7.1 的开关决定的是「收到的读数**要不要也写进本机的默认输出设备**」，它是
-// daemon 的全局设置（`settings.mode_a_volume_sync`），在设置页里。
-function spkParams(fp: string): Record<string, unknown> {
-  const s = getState();
-  const source = normalizeSource(s.spkSourcePref[fp]);
-  const p: Record<string, unknown> = { peer: fp, kind: 'spk', source, volume_sync: true };
-  if (source === SOURCE_SYSAUDIO) {
-    const b = backendParam(s.spkBackendPref[fp]);
-    if (b) p.backend = b;
-  }
-  return p;
 }
 
 // 重连倒计时：peers.list 10s 一轮，retry_in_s 只在那一刻是准的，中间自己往下走。
@@ -134,7 +91,7 @@ async function toggleSession(fp: string, kind: 'mic' | 'spk', want: boolean): Pr
   busy.add(key);
   try {
     if (want) {
-      const params = kind === 'mic' ? micParams(fp) : spkParams(fp);
+      const params = kind === 'mic' ? micParams(getState(), fp) : spkParams(getState(), fp);
       actions.upsertSession(await rpc<SessionInfo>('session.open', params));
       if (kind === 'spk') actions.setSpkFault(fp, null);
     } else {
@@ -171,7 +128,7 @@ async function reopenSpk(fp: string, rollback: () => void): Promise<void> {
   }
   busy.add(key);
   try {
-    const info = await rpc<SessionInfo>('session.open', spkParams(fp));
+    const info = await rpc<SessionInfo>('session.open', spkParams(getState(), fp));
     actions.upsertSession(info);
     actions.setSpkFault(fp, null);
     for (const sess of active) {
@@ -216,7 +173,7 @@ async function reopenMic(fp: string, kind: string, rollback: () => void): Promis
   if (!active.length) return; // 只记偏好，下次打开 mic 通路时生效
   busy.add(key);
   try {
-    const info = await rpc<SessionInfo>('session.open', micParams(fp));
+    const info = await rpc<SessionInfo>('session.open', micParams(getState(), fp));
     actions.upsertSession(info);
     for (const sess of active) {
       if (sess.id === info.id) continue;

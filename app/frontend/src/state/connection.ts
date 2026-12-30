@@ -24,6 +24,8 @@ import { nativeLocaleNeedsSync } from '../lib/nativeLocale';
 import { nativeServiceGate } from '../lib/daemonService';
 import type { NativeServiceGate } from '../lib/daemonService';
 import { autoRetryDelay } from '../lib/connectionRetry';
+import { autoStartTargets } from '../lib/autoStreamStart';
+import { micParams, spkParams } from '../lib/sessionParams';
 import { toast } from '../components/Toasts';
 import { getLocale, t } from '../i18n';
 
@@ -38,6 +40,11 @@ let retryTimer: ReturnType<typeof setTimeout> | null = null;
 let retryAttempt = 0;
 let nativeLifecycleOperation = false;
 let booted = false;
+// Auto-start on launch runs once per App run and per stream. The attempted set
+// also stops a stream the user closed by hand from coming back on the next
+// poll, while a peer that was offline at launch still starts once it appears.
+const autoStartAttempted = new Set<string>();
+let autoStartRunning = false;
 
 /**
  * Identity of one connectDaemon transaction.
@@ -389,6 +396,32 @@ export async function connectDaemon(opts: ConnectDaemonOpts = {}): Promise<void>
   }
 }
 
+async function autoStartStreams(): Promise<void> {
+  if (autoStartRunning || !client.connected) return;
+  autoStartRunning = true;
+  try {
+    for (const kind of ['spk', 'mic'] as const) {
+      const targets = autoStartTargets(getState(), kind);
+      for (const peer of targets) {
+        const key = `${peer.fingerprint}:${kind}`;
+        if (autoStartAttempted.has(key)) continue;
+        autoStartAttempted.add(key);
+        const s = getState();
+        const params = kind === 'spk' ? spkParams(s, peer.fingerprint) : micParams(s, peer.fingerprint);
+        try {
+          const info = await rpc<SessionInfo>('session.open', params, { silent: true });
+          actions.upsertSession(info);
+          if (kind === 'spk') actions.setSpkFault(peer.fingerprint, null);
+        } catch {
+          if (kind === 'spk') actions.setSpkFault(peer.fingerprint, t('share.fault.unknown'));
+        }
+      }
+    }
+  } finally {
+    autoStartRunning = false;
+  }
+}
+
 function afterConnect(): void {
   void refreshStatus();
   void refreshPeers();
@@ -396,6 +429,7 @@ function afterConnect(): void {
   void refreshAirPlaySessions();
   void refreshSettings();
   void refreshPermissions({ force: true });
+  void Promise.all([refreshSettings(), refreshPeers()]).then(() => autoStartStreams());
   rpc('stats.subscribe', { interval_ms: 1000 }, { silent: true }).catch(() => {});
   if (statusTimer) clearInterval(statusTimer);
   statusTimer = setInterval(() => void refreshStatus(), 5000);
@@ -461,7 +495,9 @@ export async function applySettings(patch: DaemonSettingsPatch): Promise<DaemonS
 
 export async function refreshPeers(): Promise<void> {
   if (!client.connected) return;
-  try { actions.setPeers(await client.request<PeerState[]>('peers.list', {})); } catch { /* ignore */ }
+  try {     actions.setPeers(await client.request<PeerState[]>('peers.list', {}));
+    void autoStartStreams();
+  } catch { /* ignore */ }
 }
 
 export async function refreshSessions(): Promise<void> {
@@ -675,6 +711,8 @@ function reprobeOnReturn(): void {
 export function boot(): void {
   if (booted) return; // React StrictMode 会把 effect 跑两遍
   booted = true;
+  autoStartAttempted.clear();
+  autoStartRunning = false;
   const tauri = isTauri();
   setState({ mode: tauri ? 'tauri' : 'browser' });
   document.body.classList.toggle('is-tauri', tauri);
